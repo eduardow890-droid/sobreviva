@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Sobreviva — Prólogo Orion-7</title>
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="prologo.css">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles/prologo.css">
   <link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
@@ -18,7 +18,7 @@
         <button id="audio-start">Ativar áudio</button>
         <button id="skip-prologue" disabled>Pular prólogo</button>
         <label><input id="reduced-effects" type="checkbox"> reduzir efeitos</label>
-        <a href="prologo.html?mode=local2">modo 2 jogadores</a>
+        <a href="./index.html?mode=local2">modo 2 jogadores</a>
       </div>
     </header>
     <section class="stage">
@@ -92,7 +92,7 @@
       || location.hostname.endsWith('.localhost');
     if ('serviceWorker' in navigator) {
       if (!localHost || new URLSearchParams(location.search).get('sw') === '1') {
-        navigator.serviceWorker.register('sw.js').catch(error => console.error('Falha ao registrar service worker', error));
+        navigator.serviceWorker.register('./sw.js', { type: 'module' }).catch(error => console.error('Falha ao registrar service worker', error));
       } else {
         navigator.serviceWorker.getRegistrations()
           .then(registrations => Promise.all(registrations.map(registration => registration.unregister())))

@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { reachableRooms } from './orion-navigation.mjs';
+import { reachableRooms } from '../orion-navigation.mjs';
+import { DATA_FILES, PATHS } from '../src/shared/paths.mjs';
 
-const root = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export function validateNavigation({ navigation, maps, sectors, items }) {
   const errors = [];
@@ -103,15 +104,15 @@ function readJson(file) {
 }
 
 function main() {
-  const mapsDirectory = path.join(root, 'assets/orion-mapas');
+  const mapsDirectory = path.join(root, PATHS.maps);
   const maps = fs.readdirSync(mapsDirectory)
     .filter(file => /^mapa-(?!corredor-).+\.json$/.test(file))
     .map(file => JSON.parse(fs.readFileSync(path.join(mapsDirectory, file), 'utf8')));
   const errors = validateNavigation({
-    navigation: readJson('nave.json'),
+    navigation: readJson(path.join(PATHS.data, DATA_FILES.navigation)),
     maps,
-    sectors: readJson('sectors.json'),
-    items: readJson('items.json'),
+    sectors: readJson(path.join(PATHS.data, DATA_FILES.sectors)),
+    items: readJson(path.join(PATHS.data, DATA_FILES.items)),
   });
   if (errors.length) {
     console.error(`Falhas em nave.json: ${errors.length}`);
@@ -119,7 +120,7 @@ function main() {
     process.exitCode = 1;
     return;
   }
-  const nav = readJson('nave.json');
+  const nav = readJson(path.join(PATHS.data, DATA_FILES.navigation));
   console.log(`nave.json valido: ${Object.keys(nav.rooms).length} salas, ${nav.connections.length} conexoes; requisitos e alcance verificados.`);
 }
 

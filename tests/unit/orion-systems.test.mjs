@@ -4,23 +4,24 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { DATA_FILES, PATHS } from '../../src/shared/paths.mjs';
 import {
   addInventoryItem, advanceManualDoor, checkDoorAccess, createNoise, createPowerGrid,
   hasRequiredPower, powerState, readTerminal,
   removeInventoryItem, sectorForMap, setPowerState, transferInventoryItem,
   transferKeyItem, useInventoryItem,
-} from '../orion-systems.mjs';
-import { validateSystems } from '../validate-systems.mjs';
+} from '../../orion-systems.mjs';
+import { validateSystems } from '../../tools/validate-systems.mjs';
 import {
   createFlashlightState, flashlightRadius, flashlightSees, toggleFlashlight,
   updateFlashlight,
-} from '../orion-flashlight.mjs';
+} from '../../orion-flashlight.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const readJson = filename => JSON.parse(fs.readFileSync(path.join(root, filename), 'utf8'));
 
 test('power grid maps rooms to sectors and changes valid states only', () => {
-  const definition = readJson('sectors.json');
+  const definition = readJson(path.join(PATHS.data, DATA_FILES.sectors));
   const grid = createPowerGrid(definition);
   assert.equal(sectorForMap(grid, 'alojamentos'), 'habitacao');
   assert.equal(powerState(grid, 'habitacao'), 'principal');
@@ -62,7 +63,7 @@ test('four-slot inventory supports pickup, use, drop and partner delivery', () =
   inventory = addInventoryItem(inventory, 'cartao_nivel_1').inventory;
   assert.deepEqual(inventory, ['lanterna', 'cartao_nivel_1', null, null]);
   const actor = { flashlight: createFlashlightState({ seed: 90 }) };
-  const definitions = readJson('items.json').items;
+  const definitions = readJson(path.join(PATHS.data, DATA_FILES.items)).items;
   const equipped = useInventoryItem(inventory, 0, actor, definitions);
   assert.equal(equipped.actor.flashlight.has, true);
   const moved = transferInventoryItem(inventory, [null, null, null, null], 1);
@@ -73,7 +74,7 @@ test('four-slot inventory supports pickup, use, drop and partner delivery', () =
   assert.deepEqual(transferKeyItem(['cartao_nivel_1'], [], 'cartao_nivel_1').to, ['cartao_nivel_1']);
 });
 
-const lanternDefinition = readJson('items.json').items.lanterna;
+const lanternDefinition = readJson(path.join(PATHS.data, DATA_FILES.items)).items.lanterna;
 const makeLantern = (seed = 123, overrides = {}) => createFlashlightState({
   seed,
   radius: lanternDefinition.radius,
@@ -182,7 +183,7 @@ test('noise events include source, position and scaled radius', () => {
 });
 
 test('terminal records return text and remember first and repeat reads', () => {
-  const registry = readJson('terminais.json');
+  const registry = readJson(path.join(PATHS.data, DATA_FILES.terminals));
   const first = readTerminal(registry, 'alojamentos-terminal-2', 'terminal');
   assert.equal(first.ok, true);
   assert.equal(first.alreadyRead, false);
@@ -193,15 +194,15 @@ test('terminal records return text and remember first and repeat reads', () => {
 });
 
 test('all map, power, loot, door and terminal data references validate', () => {
-  const maps = fs.readdirSync(path.join(root, 'assets/orion-mapas'))
+  const maps = fs.readdirSync(path.join(root, PATHS.maps))
     .filter(filename => /^mapa-.+\.json$/.test(filename))
-    .map(filename => JSON.parse(fs.readFileSync(path.join(root, 'assets/orion-mapas', filename), 'utf8')));
+    .map(filename => JSON.parse(fs.readFileSync(path.join(root, PATHS.maps, filename), 'utf8')));
   const errors = validateSystems({
     maps,
-    events: readJson('events.json'),
-    sectors: readJson('sectors.json'),
-    items: readJson('items.json'),
-    terminals: readJson('terminais.json'),
+    events: readJson(path.join(PATHS.data, DATA_FILES.events)),
+    sectors: readJson(path.join(PATHS.data, DATA_FILES.sectors)),
+    items: readJson(path.join(PATHS.data, DATA_FILES.items)),
+    terminals: readJson(path.join(PATHS.data, DATA_FILES.terminals)),
   });
   assert.deepEqual(errors, []);
 });

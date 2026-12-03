@@ -1,11 +1,13 @@
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { circleOverlapsRect, distanceToRect } from '../orion-simulation.mjs';
+import { PATHS } from '../../src/shared/paths.mjs';
+import { circleOverlapsRect, distanceToRect } from '../../orion-simulation.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const publicRoot = path.resolve(root, PATHS.public);
 const mime = new Map([
   ['.css', 'text/css'],
   ['.html', 'text/html'],
@@ -18,14 +20,28 @@ const mime = new Map([
   ['.webmanifest', 'application/manifest+json'],
 ]);
 
+async function fileExists(filename) {
+  try {
+    await access(filename);
+    return true;
+  } catch (error) {
+    if (error.code === 'ENOENT') return false;
+    throw error;
+  }
+}
+
 let server;
 let baseUrl;
 
 test.beforeAll(async () => {
   server = createServer(async (request, response) => {
     const url = new URL(request.url || '/', 'http://localhost');
-    const relative = decodeURIComponent(url.pathname).replace(/^\/+/, '') || 'prologo.html';
-    const target = path.resolve(root, relative);
+    const relative = decodeURIComponent(url.pathname).replace(/^\/+/, '') || 'index.html';
+    const publicTarget = path.resolve(publicRoot, relative);
+    const fallbackTarget = path.resolve(root, relative);
+    const target = publicTarget.startsWith(`${publicRoot}${path.sep}`) && await fileExists(publicTarget)
+      ? publicTarget
+      : fallbackTarget;
     if (target !== root && !target.startsWith(`${root}${path.sep}`)) {
       response.writeHead(403).end('Forbidden');
       return;
@@ -187,7 +203,7 @@ async function travel(page, destination) {
 test('local gameplay navigates, persists room state and resumes after reload', async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
-  await page.goto(`${baseUrl}/prologo.html?mode=local2&debug=1`);
+  await page.goto(`${baseUrl}/index.html?mode=local2&debug=1`);
   await expect.poll(async () => page.evaluate(() => window.__SOBREVIVA_DEBUG__?.room)).toBe('alojamentos');
 
   await page.locator('#skip-prologue').click();

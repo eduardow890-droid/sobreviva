@@ -2,9 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateEvents } from './validate-events.mjs';
+import { DATA_FILES, PATHS } from '../src/shared/paths.mjs';
 
-const root = path.dirname(fileURLToPath(import.meta.url));
-const mapDirectory = path.join(root, 'assets/orion-mapas');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const mapDirectory = path.join(root, PATHS.maps);
 const powerStates = new Set(['off', 'emergencia', 'auxiliar', 'principal']);
 const doorKinds = new Set(['button', 'card', 'code', 'power', 'manual', 'remote']);
 
@@ -64,10 +65,10 @@ function main() {
     .map(file => JSON.parse(fs.readFileSync(path.join(mapDirectory, file), 'utf8')));
   const errors = validateSystems({
     maps,
-    events: readJson('events.json'),
-    sectors: readJson('sectors.json'),
-    items: readJson('items.json'),
-    terminals: readJson('terminais.json'),
+    events: readJson(path.join(PATHS.data, DATA_FILES.events)),
+    sectors: readJson(path.join(PATHS.data, DATA_FILES.sectors)),
+    items: readJson(path.join(PATHS.data, DATA_FILES.items)),
+    terminals: readJson(path.join(PATHS.data, DATA_FILES.terminals)),
   });
   if (errors.length) {
     console.error(`Falhas de dados de sistemas: ${errors.length}`);

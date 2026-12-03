@@ -5,10 +5,10 @@
   "scripts": {
     "server": "node server.mjs",
     "test": "node --test",
-    "validate:events": "node validate-events.mjs",
-    "validate:systems": "node validate-systems.mjs",
-    "validate:nave": "node validate-navigation.mjs",
-    "test:gameplay": "playwright test tests/gameplay.spec.mjs"
+    "validate:events": "node tools/validate-events.mjs",
+    "validate:systems": "node tools/validate-systems.mjs",
+    "validate:nave": "node tools/validate-navigation.mjs",
+    "test:gameplay": "playwright test tests/e2e/gameplay.spec.mjs"
   },
   "dependencies": {
     "ws": "^8.18.0"

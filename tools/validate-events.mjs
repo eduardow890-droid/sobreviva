@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DATA_FILES, PATHS } from '../src/shared/paths.mjs';
 
-const root = path.dirname(fileURLToPath(import.meta.url));
-const mapDirectory = path.join(root, 'assets/orion-mapas');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const mapDirectory = path.join(root, PATHS.maps);
 const knownTriggers = new Set(['onStart', 'onEnterRoom', 'onFlag', 'onInteract', 'onTimer', 'ruido', 'luz_vista', 'onNoise', 'onLightSeen']);
 const knownSteps = new Set([
   'wait', 'lights', 'sfx', 'dialog', 'pa', 'cameraShake', 'lockInput',
@@ -49,8 +50,8 @@ export function validateEvents(definition, maps, powerDefinition = null) {
 }
 
 function main() {
-  const definition = JSON.parse(fs.readFileSync(path.join(root, 'events.json'), 'utf8'));
-  const powerDefinition = JSON.parse(fs.readFileSync(path.join(root, 'sectors.json'), 'utf8'));
+  const definition = JSON.parse(fs.readFileSync(path.join(root, PATHS.data, DATA_FILES.events), 'utf8'));
+  const powerDefinition = JSON.parse(fs.readFileSync(path.join(root, PATHS.data, DATA_FILES.sectors), 'utf8'));
   const maps = fs.readdirSync(mapDirectory)
     .filter(file => /^mapa-.+\.json$/.test(file))
     .map(file => JSON.parse(fs.readFileSync(path.join(mapDirectory, file), 'utf8')));

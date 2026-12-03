@@ -1,7 +1,12 @@
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PATHS } from '../src/shared/paths.mjs';
 
-const map = JSON.parse(fs.readFileSync(new URL('./assets/apartamento-vazio.json', import.meta.url)));
-const atlas = JSON.parse(fs.readFileSync(new URL('./assets/moveis-novo.json', import.meta.url)));
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const legacyAssets = path.join(root, PATHS.legacyApartmentAssets);
+const map = JSON.parse(fs.readFileSync(path.join(legacyAssets, 'apartamento-vazio.json')));
+const atlas = JSON.parse(fs.readFileSync(path.join(legacyAssets, 'moveis-novo.json')));
 const objects = map.objects || [];
 const EPS = 0.001;
 const PLAYER_RADIUS = 22;

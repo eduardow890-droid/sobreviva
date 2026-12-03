@@ -4,15 +4,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { DATA_FILES, PATHS } from '../../src/shared/paths.mjs';
 import {
   applyDamage, circleOverlapsRect, distanceToRect, PLAYER_COLLISION_RADIUS,
   pushSpeed, relocateActor, targetsInFront,
-} from '../orion-simulation.mjs';
-import { gamepadAt, gamepadCommand, keyboardCommand, mergeCommands } from '../orion-controls.mjs';
-import { validateEvents } from '../validate-events.mjs';
+} from '../../orion-simulation.mjs';
+import { gamepadAt, gamepadCommand, keyboardCommand, mergeCommands } from '../../orion-controls.mjs';
+import { validateEvents } from '../../tools/validate-events.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const definition = JSON.parse(fs.readFileSync(path.join(root, 'events.json'), 'utf8'));
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const definition = JSON.parse(fs.readFileSync(path.join(root, PATHS.data, DATA_FILES.events), 'utf8'));
 
 test('J1 and J2 keyboard maps expose their required actions', () => {
   const first = keyboardCommand(new Set(['w', 'e', ' ', 'shift']));
@@ -84,9 +85,9 @@ test('armory interaction range is measured from its bounds, not its center', () 
 });
 
 test('opening validates its types, references and requested sequence', () => {
-  const maps = fs.readdirSync(path.join(root, 'assets/orion-mapas'))
+  const maps = fs.readdirSync(path.join(root, PATHS.maps))
     .filter(file => /^mapa-.+\.json$/.test(file))
-    .map(file => JSON.parse(fs.readFileSync(path.join(root, 'assets/orion-mapas', file), 'utf8')));
+    .map(file => JSON.parse(fs.readFileSync(path.join(root, PATHS.maps, file), 'utf8')));
   assert.deepEqual(validateEvents(definition, maps), []);
 
   const steps = definition.events[0].steps;

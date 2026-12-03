@@ -3,16 +3,17 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { gamepadAt } from '../orion-controls.mjs';
-import { connectedDestinations, reachableRooms } from '../orion-navigation.mjs';
-import { createSaveSnapshot, migrateSave, restoreRoomWorld, snapshotRoomWorld } from '../orion-save.mjs';
-import { validateNavigation } from '../validate-navigation.mjs';
+import { DATA_FILES, PATHS } from '../../src/shared/paths.mjs';
+import { gamepadAt } from '../../orion-controls.mjs';
+import { connectedDestinations, reachableRooms } from '../../orion-navigation.mjs';
+import { createSaveSnapshot, migrateSave, restoreRoomWorld, snapshotRoomWorld } from '../../orion-save.mjs';
+import { validateNavigation } from '../../tools/validate-navigation.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const readJson = filename => JSON.parse(fs.readFileSync(path.join(root, filename), 'utf8'));
-const navigation = readJson('nave.json');
-const sectors = readJson('sectors.json');
-const items = readJson('items.json');
+const navigation = readJson(path.join(PATHS.data, DATA_FILES.navigation));
+const sectors = readJson(path.join(PATHS.data, DATA_FILES.sectors));
+const items = readJson(path.join(PATHS.data, DATA_FILES.items));
 
 test('ship graph reaches all rooms when declared requirements are satisfied', () => {
   const allKeys = Object.entries(items.items).filter(([, item]) => item.category === 'key').map(([id]) => id);
@@ -30,9 +31,9 @@ test('ship graph reaches all rooms when declared requirements are satisfied', ()
 });
 
 test('ship navigation data validates room references, corridor zones and gating', () => {
-  const maps = fs.readdirSync(path.join(root, 'assets/orion-mapas'))
+  const maps = fs.readdirSync(path.join(root, PATHS.maps))
     .filter(file => /^mapa-(?!corredor-).+\.json$/.test(file))
-    .map(file => readJson(path.join('assets/orion-mapas', file)));
+    .map(file => readJson(path.join(PATHS.maps, file)));
   assert.deepEqual(validateNavigation({ navigation, maps, sectors, items }), []);
 });
 

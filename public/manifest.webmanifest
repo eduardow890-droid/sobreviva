@@ -1,7 +1,7 @@
 {
   "name": "Sobreviva — Orion-7",
   "short_name": "Sobreviva",
-  "start_url": "prologo.html",
+  "start_url": "index.html",
   "display": "fullscreen",
   "background_color": "#080b10",
   "theme_color": "#141d29",

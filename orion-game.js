@@ -19,6 +19,9 @@ import {
 import {
   createSaveSnapshot, migrateSave, restoreRoomWorld, snapshotRoomWorld,
 } from './orion-save.mjs';
+import {
+  DATA_FILES, SPRITE_FILES, dataUrl, mapDataUrl, mapImageUrl, spriteUrl,
+} from './src/shared/paths.mjs';
 
 (() => {
   'use strict';
@@ -295,7 +298,7 @@ import {
   }
 
   async function corridorMapFor(connectionId) {
-    const url = `assets/orion-mapas/mapa-corredor-${connectionId}.json`;
+    const url = mapDataUrl(`corredor-${connectionId}`);
     const response = await fetch(url, { method: 'HEAD', cache: 'no-store' });
     if (response.ok) return url;
     if (response.status === 404) return null;
@@ -853,7 +856,7 @@ import {
       dialog.textContent = 'Acesso negado: energia principal offline';
       return;
     }
-    const source = mapUrl || `assets/orion-mapas/mapa-${id}.json`;
+    const source = mapUrl || mapDataUrl(id);
     const baseMap = await loadJson(source);
     const roomId = transitRoute ? `corredor-${transitRoute.connectionId}` : id;
     state.transit = transitRoute ? {
@@ -872,7 +875,7 @@ import {
     state.room = roomId;
     state.map = map;
     state.transitioning = false;
-    state.mapImage = await loadImage(`assets/orion-mapas/${map.image}`);
+    state.mapImage = await loadImage(mapImageUrl(map.image));
     applySectorLighting();
     canvas.width = map.width; canvas.height = map.height;
     const defaultEntry = entry || (transitRoute ? state.transit.entry : null)
@@ -1119,8 +1122,11 @@ import {
 
   async function boot() {
     const [definition, playerMeta, zombieMeta, playerSheet, zombieSheet, atlas, powerDefinition, itemDefinitions, terminalDefinitions, navigation] = await Promise.all([
-      loadJson('events.json'), loadJson('assets/player.json'), loadJson('assets/zombie.json'), loadImage('assets/player.png'), loadImage('assets/zombie.png'), FurnitureAtlas.load('assets/orion-mapas/orion-objetos.json'),
-      loadJson('sectors.json'), loadJson('items.json'), loadJson('terminais.json'), loadJson('nave.json'),
+      loadJson(dataUrl(DATA_FILES.events)), loadJson(spriteUrl(SPRITE_FILES.playerMeta)), loadJson(spriteUrl(SPRITE_FILES.zombieMeta)),
+      loadImage(spriteUrl(SPRITE_FILES.playerImage)), loadImage(spriteUrl(SPRITE_FILES.zombieImage)),
+      FurnitureAtlas.load(spriteUrl(SPRITE_FILES.objectAtlasMeta)),
+      loadJson(dataUrl(DATA_FILES.sectors)), loadJson(dataUrl(DATA_FILES.items)),
+      loadJson(dataUrl(DATA_FILES.terminals)), loadJson(dataUrl(DATA_FILES.navigation)),
     ]);
     state.powerDefinition = powerDefinition;
     state.power = createPowerGrid(powerDefinition);
