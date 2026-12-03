@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "server": "node server.mjs",
+    "dev": "node src/server/index.mjs",
+    "server": "node src/server/index.mjs",
     "test": "node --test",
     "validate:events": "node tools/validate-events.mjs",
     "validate:systems": "node tools/validate-systems.mjs",

@@ -3,16 +3,44 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { PLAYER_COLLISION_RADIUS } from './src/shared/orion-simulation.mjs';
+import { PLAYER_COLLISION_RADIUS } from '../shared/orion-simulation.mjs';
+import { PATHS } from '../shared/paths.mjs';
 
-const root = path.dirname(fileURLToPath(import.meta.url));
-const map = JSON.parse(fs.readFileSync(path.join(root, 'assets/orion-mapas/mapa-alojamentos.json')));
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const publicRoot = path.join(root, PATHS.public);
+const sourceRoot = path.join(root, 'src');
+const map = JSON.parse(fs.readFileSync(path.join(root, PATHS.maps, 'mapa-alojamentos.json')));
 const rooms = new Map();
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const now = () => Date.now();
 const code = () => { let c = ''; do { c = Array.from({ length: 4 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join(''); } while (rooms.has(c)); return c; };
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const blocked = (room, x, y, radius = PLAYER_COLLISION_RADIUS, exceptId = null) => [...(map.collisions || []), ...[...room.players.values()].filter(p => p.id !== exceptId).map(p => ({ x: p.x - p.radius, y: p.y - p.radius, w: p.radius * 2, h: p.radius * 2 }))].some(r => { const px = clamp(x, r.x, r.x + r.w), py = clamp(y, r.y, r.y + r.h); return Math.hypot(x - px, y - py) < radius; });
+const mimeTypes = new Map([
+  ['.css', 'text/css; charset=utf-8'],
+  ['.html', 'text/html; charset=utf-8'],
+  ['.ico', 'image/x-icon'],
+  ['.js', 'text/javascript; charset=utf-8'],
+  ['.json', 'application/json; charset=utf-8'],
+  ['.mjs', 'text/javascript; charset=utf-8'],
+  ['.png', 'image/png'],
+  ['.svg', 'image/svg+xml'],
+  ['.webmanifest', 'application/manifest+json'],
+]);
+
+function staticFile(pathname) {
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return null;
+  }
+  const isSource = decoded === '/src' || decoded.startsWith('/src/');
+  const base = isSource ? sourceRoot : publicRoot;
+  const relative = isSource ? decoded.slice('/src'.length) : decoded;
+  const filename = path.resolve(base, relative === '/' || relative === '' ? 'index.html' : `.${relative}`);
+  return filename === base || filename.startsWith(`${base}${path.sep}`) ? filename : null;
+}
 
 function createRoom() {
   const id = code();
@@ -23,7 +51,38 @@ function getRoom(id) { return rooms.get(String(id || '').toUpperCase()); }
 function snapshot(room) { return { type: 'snapshot', sequence: room.sequence, paused: room.paused, event: room.event, story: room.story, players: [...room.players.values()].map(p => ({ id: p.id, x: p.x, y: p.y, direction: p.direction, health: p.health })) }; }
 function send(ws, data) { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(data)); }
 
-const server = http.createServer((req, res) => { res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }); res.end('Sobreviva Orion-7 WebSocket server'); });
+const server = http.createServer(async (req, res) => {
+  if (!['GET', 'HEAD'].includes(req.method || '')) {
+    res.writeHead(405, { allow: 'GET, HEAD' }).end('Method not allowed');
+    return;
+  }
+  const filename = staticFile(new URL(req.url || '/', 'http://localhost').pathname);
+  if (!filename) {
+    res.writeHead(403).end('Forbidden');
+    return;
+  }
+  try {
+    const info = await fs.promises.stat(filename);
+    if (!info.isFile()) {
+      res.writeHead(404).end('Not found');
+      return;
+    }
+    const body = await fs.promises.readFile(filename);
+    res.writeHead(200, {
+      'content-type': mimeTypes.get(path.extname(filename)) || 'application/octet-stream',
+      'content-length': info.size,
+      'cache-control': 'no-cache',
+    });
+    res.end(req.method === 'HEAD' ? undefined : body);
+  } catch (error) {
+    if (error.code !== 'ENOENT' && error.code !== 'ENOTDIR') {
+      console.error(`Falha ao servir ${filename}:`, error);
+      res.writeHead(500).end('Internal server error');
+      return;
+    }
+    res.writeHead(404).end('Not found');
+  }
+});
 const wss = new WebSocketServer({ server });
 wss.on('connection', ws => {
   let room = null; let player = null;
@@ -63,4 +122,4 @@ setInterval(() => {
   }
 }, 50);
 
-server.listen(Number(process.env.PORT || 8080), () => console.log('Orion-7 WebSocket em http://localhost:8080'));
+server.listen(Number(process.env.PORT || 8080), () => console.log(`Sobreviva Orion-7 em http://localhost:${server.address().port}`));
