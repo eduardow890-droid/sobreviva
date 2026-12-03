@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "chapter": "prologue",
+  "events": [
+    {
+      "id": "prologue-start",
+      "trigger": { "type": "onStart" },
+      "once": true,
+      "steps": [
+        { "type": "lights", "sector": "all", "state": "on", "level": 1 },
+        { "type": "ventilation", "level": 0.65 },
+        { "type": "companion", "action": "say", "text": "Você descansou alguma coisa?", "duration": 3.2 },
+        { "type": "hint", "id": "move", "text": "WASD/setas: mover · P2 usa IJKL ou gamepad", "duration": 4 },
+        { "type": "wait", "seconds": 9 },
+        { "type": "companion", "action": "say", "text": "Vamos conferir os armários antes de sair.", "duration": 3.2 },
+        { "type": "hint", "id": "interact", "text": "E: interagir · segure E para empurrar", "duration": 4 },
+        { "type": "wait", "seconds": 16.6 },
+        { "type": "lights", "sector": "all", "state": "emergency", "level": 0.48, "pulse": true, "pulseHz": 0.9 },
+        { "type": "power", "sector": "habitacao", "state": "emergencia" },
+        { "type": "flashlight", "instability": 0.55 },
+        { "type": "cameraShake", "duration": 2.4, "strength": 4 },
+        { "type": "sfx", "name": "breaker" },
+        { "type": "wait", "seconds": 3 },
+        { "type": "lights", "sector": "all", "state": "emergency", "level": 0.32, "pulse": true, "pulseHz": 0.5 },
+        { "type": "alarm", "enabled": true },
+        { "type": "lockInput" },
+        { "type": "pa", "speaker": "TRANSMISSÃO AUTOMÁTICA — PRIORIDADE MÁXIMA", "text": "Falha de contenção no setor de pesquisa biológica.", "duration": 3 },
+        { "type": "pa", "speaker": "TRANSMISSÃO AUTOMÁTICA — PRIORIDADE MÁXIMA", "text": "Um agente experimental foi liberado.", "duration": 2.5 },
+        { "type": "pa", "speaker": "TRANSMISSÃO AUTOMÁTICA — PRIORIDADE MÁXIMA", "text": "Há múltiplos infectados a bordo.", "duration": 2.5 },
+        { "type": "pa", "speaker": "TRANSMISSÃO AUTOMÁTICA — PRIORIDADE MÁXIMA", "text": "Dirijam-se à área de navegação.", "duration": 2.5 },
+        { "type": "pa", "speaker": "TRANSMISSÃO AUTOMÁTICA — PRIORIDADE MÁXIMA", "text": "Não tenham contato com os infectados.", "duration": 2.5 },
+        { "type": "alarm", "enabled": false },
+        { "type": "ventilation", "level": 0.12 },
+        { "type": "power", "sector": "habitacao", "state": "off" },
+        { "type": "lights", "sector": "all", "state": "off", "level": 0 },
+        { "type": "wait", "seconds": 3 },
+        { "type": "sfx", "name": "distant-door" },
+        { "type": "wait", "seconds": 2 },
+        { "type": "sfx", "name": "scream" },
+        { "type": "wait", "seconds": 1.5 },
+        { "type": "spawn", "enemy": "infectado", "room": "alojamentos", "x": 448, "y": 416, "speed": 16 },
+        { "type": "objective", "text": "Encontre uma lanterna" },
+        { "type": "unlockInput" },
+        { "type": "flag", "name": "introDone", "value": true }
+      ]
+    }
+  ]
+}

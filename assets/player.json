@@ -1,0 +1,204 @@
+{
+  "meta": {
+    "image": "player.png",
+    "frameWidth": 32,
+    "frameHeight": 40,
+    "columns": 8,
+    "rows": 32,
+    "totalFrames": 256
+  },
+  "animations": {
+    "player-idle-down": {
+      "start": 0,
+      "end": 3,
+      "frameRate": 6,
+      "repeat": -1
+    },
+    "player-idle-up": {
+      "start": 8,
+      "end": 11,
+      "frameRate": 6,
+      "repeat": -1
+    },
+    "player-idle-left": {
+      "start": 16,
+      "end": 19,
+      "frameRate": 6,
+      "repeat": -1
+    },
+    "player-idle-right": {
+      "start": 24,
+      "end": 27,
+      "frameRate": 6,
+      "repeat": -1
+    },
+    "player-walk-down": {
+      "start": 32,
+      "end": 37,
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "player-walk-up": {
+      "start": 40,
+      "end": 45,
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "player-walk-left": {
+      "start": 48,
+      "end": 53,
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "player-walk-right": {
+      "start": 56,
+      "end": 61,
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "player-run-down": {
+      "start": 64,
+      "end": 69,
+      "frameRate": 14,
+      "repeat": -1
+    },
+    "player-run-up": {
+      "start": 72,
+      "end": 77,
+      "frameRate": 14,
+      "repeat": -1
+    },
+    "player-run-left": {
+      "start": 80,
+      "end": 85,
+      "frameRate": 14,
+      "repeat": -1
+    },
+    "player-run-right": {
+      "start": 88,
+      "end": 93,
+      "frameRate": 14,
+      "repeat": -1
+    },
+    "player-crouch-down": {
+      "start": 96,
+      "end": 99,
+      "frameRate": 6,
+      "repeat": 0
+    },
+    "player-crouch-up": {
+      "start": 104,
+      "end": 107,
+      "frameRate": 6,
+      "repeat": 0
+    },
+    "player-crouch-left": {
+      "start": 112,
+      "end": 115,
+      "frameRate": 6,
+      "repeat": 0
+    },
+    "player-crouch-right": {
+      "start": 120,
+      "end": 123,
+      "frameRate": 6,
+      "repeat": 0
+    },
+    "player-attack-down": {
+      "start": 128,
+      "end": 133,
+      "frameRate": 14,
+      "repeat": 0
+    },
+    "player-attack-up": {
+      "start": 136,
+      "end": 141,
+      "frameRate": 14,
+      "repeat": 0
+    },
+    "player-attack-left": {
+      "start": 144,
+      "end": 149,
+      "frameRate": 14,
+      "repeat": 0
+    },
+    "player-attack-right": {
+      "start": 152,
+      "end": 157,
+      "frameRate": 14,
+      "repeat": 0
+    },
+    "player-pickup-down": {
+      "start": 160,
+      "end": 164,
+      "frameRate": 8,
+      "repeat": 0
+    },
+    "player-pickup-up": {
+      "start": 168,
+      "end": 172,
+      "frameRate": 8,
+      "repeat": 0
+    },
+    "player-pickup-left": {
+      "start": 176,
+      "end": 180,
+      "frameRate": 8,
+      "repeat": 0
+    },
+    "player-pickup-right": {
+      "start": 184,
+      "end": 188,
+      "frameRate": 8,
+      "repeat": 0
+    },
+    "player-push-down": {
+      "start": 192,
+      "end": 197,
+      "frameRate": 8,
+      "repeat": -1
+    },
+    "player-push-up": {
+      "start": 200,
+      "end": 205,
+      "frameRate": 8,
+      "repeat": -1
+    },
+    "player-push-left": {
+      "start": 208,
+      "end": 213,
+      "frameRate": 8,
+      "repeat": -1
+    },
+    "player-push-right": {
+      "start": 216,
+      "end": 221,
+      "frameRate": 8,
+      "repeat": -1
+    },
+    "player-open-down": {
+      "start": 224,
+      "end": 228,
+      "frameRate": 8,
+      "repeat": 0
+    },
+    "player-open-up": {
+      "start": 232,
+      "end": 236,
+      "frameRate": 8,
+      "repeat": 0
+    },
+    "player-open-left": {
+      "start": 240,
+      "end": 244,
+      "frameRate": 8,
+      "repeat": 0
+    },
+    "player-open-right": {
+      "start": 248,
+      "end": 252,
+      "frameRate": 8,
+      "repeat": 0
+    }
+  }
+}

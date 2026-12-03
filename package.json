@@ -1,0 +1,19 @@
+{
+  "name": "sobreviva-orion-7",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "server": "node server.mjs",
+    "test": "node --test",
+    "validate:events": "node validate-events.mjs",
+    "validate:systems": "node validate-systems.mjs",
+    "validate:nave": "node validate-navigation.mjs",
+    "test:gameplay": "playwright test tests/gameplay.spec.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1"
+  }
+}

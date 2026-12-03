@@ -1,0 +1,100 @@
+:root {
+  color-scheme: dark;
+  --bg: #0b1016;
+  --panel: #151e29;
+  --line: #2a394b;
+  --text: #dce7f2;
+  --muted: #9fb0c3;
+  --accent: #e0a458;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  overflow: hidden;
+  background: radial-gradient(circle at top, #1d2a38, var(--bg) 65%);
+  color: var(--text);
+  font: 14px/1.45 system-ui, sans-serif;
+}
+
+.game-shell {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar, .hud {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 12px 14px;
+}
+
+.topbar { border-radius: 10px 10px 0 0; }
+.hud { border-radius: 0 0 10px 10px; color: var(--muted); }
+
+h1 { margin: 0; color: var(--accent); font-size: 18px; }
+p { margin: 2px 0 0; color: var(--muted); }
+
+.actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+button, a {
+  color: var(--text);
+  background: #222e3d;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+button:hover, a:hover { border-color: var(--accent); }
+
+.game-panel {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: #070b10;
+  border-left: 0;
+  border-right: 0;
+  overflow: auto;
+}
+
+#game {
+  display: block;
+  width: min(100%, calc(100vh - 128px));
+  height: auto;
+  margin: auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #111820;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(7, 11, 16, .84);
+  color: var(--accent);
+  text-align: center;
+  padding: 20px;
+}
+
+.loading small { display: block; margin-top: 8px; color: var(--muted); font-weight: 400; }
+
+.loading.ready { display: none; }
+
+@media (max-width: 680px) {
+  .topbar, .hud { align-items: flex-start; flex-direction: column; }
+  .actions { justify-content: flex-start; }
+}

@@ -1,0 +1,431 @@
+{
+ "id": "reator",
+ "name": "Reator",
+ "image": "mapa-reator.png",
+ "atlas": "orion-objetos.json",
+ "tileSize": 32,
+ "cols": 28,
+ "rows": 31,
+ "width": 896,
+ "height": 992,
+ "pixelScale": 2,
+ "coordinateSystem": "pixels",
+ "collisions": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 896,
+   "h": 32
+  },
+  {
+   "x": 704,
+   "y": 32,
+   "w": 192,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 32,
+   "w": 192,
+   "h": 32
+  },
+  {
+   "x": 736,
+   "y": 64,
+   "w": 160,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 64,
+   "w": 160,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 96,
+   "w": 128,
+   "h": 32
+  },
+  {
+   "x": 768,
+   "y": 96,
+   "w": 128,
+   "h": 32
+  },
+  {
+   "x": 800,
+   "y": 128,
+   "w": 96,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 128,
+   "w": 96,
+   "h": 32
+  },
+  {
+   "x": 256,
+   "y": 128,
+   "w": 384,
+   "h": 64
+  },
+  {
+   "x": 0,
+   "y": 160,
+   "w": 64,
+   "h": 32
+  },
+  {
+   "x": 832,
+   "y": 160,
+   "w": 64,
+   "h": 32
+  },
+  {
+   "x": 256,
+   "y": 192,
+   "w": 64,
+   "h": 256
+  },
+  {
+   "x": 576,
+   "y": 192,
+   "w": 64,
+   "h": 256
+  },
+  {
+   "x": 256,
+   "y": 448,
+   "w": 160,
+   "h": 64
+  },
+  {
+   "x": 480,
+   "y": 448,
+   "w": 160,
+   "h": 64
+  },
+  {
+   "x": 0,
+   "y": 192,
+   "w": 32,
+   "h": 448
+  },
+  {
+   "x": 864,
+   "y": 192,
+   "w": 32,
+   "h": 448
+  },
+  {
+   "x": 832,
+   "y": 640,
+   "w": 64,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 640,
+   "w": 64,
+   "h": 32
+  },
+  {
+   "x": 800,
+   "y": 672,
+   "w": 96,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 672,
+   "w": 96,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 704,
+   "w": 128,
+   "h": 32
+  },
+  {
+   "x": 768,
+   "y": 704,
+   "w": 128,
+   "h": 32
+  },
+  {
+   "x": 736,
+   "y": 736,
+   "w": 160,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 736,
+   "w": 160,
+   "h": 32
+  },
+  {
+   "x": 704,
+   "y": 768,
+   "w": 192,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 768,
+   "w": 192,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 800,
+   "w": 416,
+   "h": 32
+  },
+  {
+   "x": 480,
+   "y": 800,
+   "w": 416,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 832,
+   "w": 384,
+   "h": 128
+  },
+  {
+   "x": 512,
+   "y": 832,
+   "w": 384,
+   "h": 128
+  },
+  {
+   "x": 0,
+   "y": 960,
+   "w": 896,
+   "h": 32
+  }
+ ],
+ "spawn": {
+  "player": {
+   "x": 448,
+   "y": 912
+  }
+ },
+ "objects": [
+  {
+   "id": "reator-nucleo-reator-0",
+   "sprite": "nucleo-reator",
+   "x": 352,
+   "y": 224,
+   "w": 192,
+   "h": 192,
+   "cell": [
+    11,
+    7
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use",
+   "loot": ["fusivel"]
+  },
+  {
+   "id": "reator-cons-4-1",
+   "sprite": "cons-4",
+   "x": 128,
+   "y": 160,
+   "w": 128,
+   "h": 64,
+   "cell": [
+    4,
+    5
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "reator-cons-4-2",
+   "sprite": "cons-4",
+   "x": 640,
+   "y": 160,
+   "w": 128,
+   "h": 64,
+   "cell": [
+    20,
+    5
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "reator-painel-3",
+   "sprite": "painel",
+   "x": 160,
+   "y": 448,
+   "w": 64,
+   "h": 32,
+   "cell": [
+    5,
+    14
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "reator-painel-4",
+   "sprite": "painel",
+   "x": 672,
+   "y": 448,
+   "w": 64,
+   "h": 32,
+   "cell": [
+    21,
+    14
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "reator-tanque-grande-5",
+   "sprite": "tanque-grande",
+   "x": 96,
+   "y": 512,
+   "w": 64,
+   "h": 96,
+   "cell": [
+    3,
+    16
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "reator-tanque-grande-6",
+   "sprite": "tanque-grande",
+   "x": 736,
+   "y": 512,
+   "w": 64,
+   "h": 96,
+   "cell": [
+    23,
+    16
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "reator-motor-7",
+   "sprite": "motor",
+   "x": 224,
+   "y": 608,
+   "w": 96,
+   "h": 64,
+   "cell": [
+    7,
+    19
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "reator-motor-8",
+   "sprite": "motor",
+   "x": 576,
+   "y": 608,
+   "w": 96,
+   "h": 64,
+   "cell": [
+    18,
+    19
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "reator-porta",
+   "sprite": "porta-fechada",
+   "x": 416,
+   "y": 800,
+   "w": 64,
+   "h": 32,
+   "cell": [
+    13,
+    25
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "door",
+   "spriteOpen": "porta-aberta",
+   "type": "door",
+   "state": "closed",
+   "locked": false,
+   "door": { "kind": "manual", "holdSeconds": 3 }
+  },
+  {
+   "id": "reator-porta-btn-fora",
+   "sprite": "botao-vermelho",
+   "x": 384,
+   "y": 800,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    12,
+    25
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "button",
+   "spriteOn": "botao-verde",
+   "type": "button",
+   "target": "reator-porta",
+   "side": "corredor"
+  },
+  {
+   "id": "reator-porta-btn-dentro",
+   "sprite": "botao-vermelho",
+   "x": 480,
+   "y": 800,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    15,
+    25
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "button",
+   "spriteOn": "botao-verde",
+   "type": "button",
+   "target": "reator-porta",
+   "side": "sala"
+  }
+ ],
+ "barricadeZones": [
+  {
+   "id": "reator-porta-barricada",
+   "door": "reator-porta",
+   "x": 416,
+   "y": 736,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "id": "conector-corredor",
+   "type": "connector",
+   "x": 384,
+   "y": 960,
+   "w": 128,
+   "h": 32
+  }
+ ]
+}

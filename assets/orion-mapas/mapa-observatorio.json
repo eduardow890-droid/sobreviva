@@ -1,0 +1,486 @@
+{
+ "id": "observatorio",
+ "name": "Observat\u00f3rio e Comunica\u00e7\u00f5es",
+ "image": "mapa-observatorio.png",
+ "atlas": "orion-objetos.json",
+ "tileSize": 32,
+ "cols": 32,
+ "rows": 25,
+ "width": 1024,
+ "height": 800,
+ "pixelScale": 2,
+ "coordinateSystem": "pixels",
+ "collisions": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 1024,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 32,
+   "w": 224,
+   "h": 32
+  },
+  {
+   "x": 800,
+   "y": 32,
+   "w": 224,
+   "h": 32
+  },
+  {
+   "x": 832,
+   "y": 64,
+   "w": 192,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 64,
+   "w": 192,
+   "h": 32
+  },
+  {
+   "x": 864,
+   "y": 96,
+   "w": 160,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 96,
+   "w": 160,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 128,
+   "w": 128,
+   "h": 32
+  },
+  {
+   "x": 896,
+   "y": 128,
+   "w": 128,
+   "h": 32
+  },
+  {
+   "x": 928,
+   "y": 160,
+   "w": 96,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 160,
+   "w": 96,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 192,
+   "w": 64,
+   "h": 32
+  },
+  {
+   "x": 736,
+   "y": 192,
+   "w": 288,
+   "h": 32
+  },
+  {
+   "x": 736,
+   "y": 224,
+   "w": 32,
+   "h": 128
+  },
+  {
+   "x": 992,
+   "y": 224,
+   "w": 32,
+   "h": 256
+  },
+  {
+   "x": 736,
+   "y": 416,
+   "w": 32,
+   "h": 64
+  },
+  {
+   "x": 736,
+   "y": 480,
+   "w": 288,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 224,
+   "w": 32,
+   "h": 384
+  },
+  {
+   "x": 992,
+   "y": 512,
+   "w": 32,
+   "h": 96
+  },
+  {
+   "x": 0,
+   "y": 608,
+   "w": 480,
+   "h": 32
+  },
+  {
+   "x": 544,
+   "y": 608,
+   "w": 480,
+   "h": 32
+  },
+  {
+   "x": 576,
+   "y": 640,
+   "w": 448,
+   "h": 128
+  },
+  {
+   "x": 0,
+   "y": 640,
+   "w": 448,
+   "h": 128
+  },
+  {
+   "x": 0,
+   "y": 768,
+   "w": 1024,
+   "h": 32
+  }
+ ],
+ "spawn": {
+  "player": {
+   "x": 512,
+   "y": 720
+  }
+ },
+ "objects": [
+  {
+   "id": "observatorio-telescopio-0",
+   "sprite": "telescopio",
+   "x": 480,
+   "y": 96,
+   "w": 64,
+   "h": 96,
+   "cell": [
+    15,
+    3
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "observatorio-antena-1",
+   "sprite": "antena",
+   "x": 96,
+   "y": 192,
+   "w": 96,
+   "h": 96,
+   "cell": [
+    3,
+    6
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "observatorio-antena-2",
+   "sprite": "antena",
+   "x": 256,
+   "y": 224,
+   "w": 96,
+   "h": 96,
+   "cell": [
+    8,
+    7
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "observatorio-cons-6-3",
+   "sprite": "cons-6",
+   "x": 768,
+   "y": 224,
+   "w": 192,
+   "h": 64,
+   "cell": [
+    24,
+    7
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "observatorio-cadeira-4",
+   "sprite": "cadeira",
+   "x": 832,
+   "y": 288,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    26,
+    9
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "observatorio-cons-4-5",
+   "sprite": "cons-4",
+   "x": 800,
+   "y": 416,
+   "w": 128,
+   "h": 64,
+   "cell": [
+    25,
+    13
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "observatorio-terminal-6",
+   "sprite": "terminal",
+   "x": 928,
+   "y": 320,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    29,
+    10
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "observatorio-locker-7",
+   "sprite": "locker",
+   "x": 960,
+   "y": 352,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    30,
+    11
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open"
+  },
+  {
+   "id": "observatorio-cons-4-8",
+   "sprite": "cons-4",
+   "x": 384,
+   "y": 352,
+   "w": 128,
+   "h": 64,
+   "cell": [
+    12,
+    11
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "observatorio-cons-4-9",
+   "sprite": "cons-4",
+   "x": 544,
+   "y": 352,
+   "w": 128,
+   "h": 64,
+   "cell": [
+    17,
+    11
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "observatorio-cadeira-10",
+   "sprite": "cadeira",
+   "x": 416,
+   "y": 416,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    13,
+    13
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "observatorio-cadeira-11",
+   "sprite": "cadeira",
+   "x": 576,
+   "y": 416,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    18,
+    13
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "observatorio-locker-12",
+   "sprite": "locker",
+   "x": 32,
+   "y": 448,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    1,
+    14
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open"
+  },
+  {
+   "id": "observatorio-locker-13",
+   "sprite": "locker",
+   "x": 32,
+   "y": 512,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    1,
+    16
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open"
+  },
+  {
+   "id": "observatorio-estante-14",
+   "sprite": "estante",
+   "x": 96,
+   "y": 512,
+   "w": 64,
+   "h": 32,
+   "cell": [
+    3,
+    16
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open"
+  },
+  {
+   "id": "observatorio-estante-15",
+   "sprite": "estante",
+   "x": 224,
+   "y": 512,
+   "w": 64,
+   "h": 32,
+   "cell": [
+    7,
+    16
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open"
+  },
+  {
+   "id": "observatorio-porta",
+   "sprite": "porta-fechada",
+   "x": 480,
+   "y": 608,
+   "w": 64,
+   "h": 32,
+   "cell": [
+    15,
+    19
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "door",
+   "spriteOpen": "porta-aberta",
+   "type": "door",
+   "state": "closed",
+   "locked": false,
+   "door": { "kind": "manual", "holdSeconds": 2.5 }
+  },
+  {
+   "id": "observatorio-porta-btn-fora",
+   "sprite": "botao-vermelho",
+   "x": 448,
+   "y": 608,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    14,
+    19
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "button",
+   "spriteOn": "botao-verde",
+   "type": "button",
+   "target": "observatorio-porta",
+   "side": "corredor"
+  },
+  {
+   "id": "observatorio-porta-btn-dentro",
+   "sprite": "botao-vermelho",
+   "x": 544,
+   "y": 608,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    17,
+    19
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "button",
+   "spriteOn": "botao-verde",
+   "type": "button",
+   "target": "observatorio-porta",
+   "side": "sala"
+  }
+ ],
+ "barricadeZones": [
+  {
+   "id": "observatorio-porta-barricada",
+   "door": "observatorio-porta",
+   "x": 480,
+   "y": 544,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "id": "conector-corredor",
+   "type": "connector",
+   "x": 448,
+   "y": 768,
+   "w": 128,
+   "h": 32
+  }
+ ]
+}

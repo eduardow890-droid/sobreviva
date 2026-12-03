@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teste do jogo — Sobreviva</title>
+  <link rel="stylesheet" href="game.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header class="topbar">
+      <div>
+        <h1>Sobreviva — mapa de teste</h1>
+        <p>Player e zumbis usando os sprites exportados.</p>
+      </div>
+      <div class="actions">
+        <button id="reset-game">Reiniciar</button>
+        <button id="toggle-collisions">Mostrar colisões</button>
+        <button id="fullscreen">Tela cheia</button>
+        <a href="zumbi-studio/index.html">Oficina do zumbi</a>
+        <a href="player-studio/index.html">Oficina do player</a>
+        <a href="prologo.html">Prólogo Orion-7</a>
+      </div>
+    </header>
+
+    <section class="game-panel">
+      <canvas id="game" width="640" height="448" aria-label="Mapa de teste do jogo"></canvas>
+      <div id="loading" class="loading">Carregando mapa e sprites…</div>
+    </section>
+
+    <section class="hud">
+      <div><strong>Controles</strong><br>WASD/setas: mover · Shift: correr · C: agachar · Espaço: atacar</div>
+      <div id="status">Carregando…</div>
+    </section>
+  </main>
+  <script src="apartment-map.js"></script>
+  <script src="furniture-sprites.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

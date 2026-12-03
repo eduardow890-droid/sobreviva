@@ -1,0 +1,428 @@
+{
+ "id": "engenharia",
+ "name": "Engenharia",
+ "image": "mapa-engenharia.png",
+ "atlas": "orion-objetos.json",
+ "tileSize": 32,
+ "cols": 34,
+ "rows": 25,
+ "width": 1088,
+ "height": 800,
+ "pixelScale": 2,
+ "coordinateSystem": "pixels",
+ "collisions": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 1088,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 32,
+   "w": 32,
+   "h": 256
+  },
+  {
+   "x": 1056,
+   "y": 32,
+   "w": 32,
+   "h": 256
+  },
+  {
+   "x": 0,
+   "y": 288,
+   "w": 480,
+   "h": 64
+  },
+  {
+   "x": 608,
+   "y": 288,
+   "w": 480,
+   "h": 64
+  },
+  {
+   "x": 0,
+   "y": 352,
+   "w": 32,
+   "h": 256
+  },
+  {
+   "x": 1056,
+   "y": 352,
+   "w": 32,
+   "h": 256
+  },
+  {
+   "x": 576,
+   "y": 608,
+   "w": 512,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 608,
+   "w": 512,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 640,
+   "w": 480,
+   "h": 128
+  },
+  {
+   "x": 608,
+   "y": 640,
+   "w": 480,
+   "h": 128
+  },
+  {
+   "x": 0,
+   "y": 768,
+   "w": 1088,
+   "h": 32
+  }
+ ],
+ "spawn": {
+  "player": {
+   "x": 544,
+   "y": 720
+  }
+ },
+ "objects": [
+  {
+   "id": "engenharia-motor-0",
+   "sprite": "motor",
+   "x": 96,
+   "y": 32,
+   "w": 96,
+   "h": 64,
+   "cell": [
+    3,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use",
+   "loot": ["ferramenta"]
+  },
+  {
+   "id": "engenharia-motor-1",
+   "sprite": "motor",
+   "x": 256,
+   "y": 32,
+   "w": 96,
+   "h": 64,
+   "cell": [
+    8,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "engenharia-motor-2",
+   "sprite": "motor",
+   "x": 416,
+   "y": 32,
+   "w": 96,
+   "h": 64,
+   "cell": [
+    13,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "engenharia-bomba-3",
+   "sprite": "bomba",
+   "x": 608,
+   "y": 32,
+   "w": 64,
+   "h": 64,
+   "cell": [
+    19,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "engenharia-bomba-4",
+   "sprite": "bomba",
+   "x": 736,
+   "y": 32,
+   "w": 64,
+   "h": 64,
+   "cell": [
+    23,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "engenharia-painel-5",
+   "sprite": "painel",
+   "x": 896,
+   "y": 32,
+   "w": 64,
+   "h": 32,
+   "cell": [
+    28,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "engenharia-painel-6",
+   "sprite": "painel",
+   "x": 960,
+   "y": 32,
+   "w": 64,
+   "h": 32,
+   "cell": [
+    30,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "engenharia-cons-4-7",
+   "sprite": "cons-4",
+   "x": 128,
+   "y": 160,
+   "w": 128,
+   "h": 64,
+   "cell": [
+    4,
+    5
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "engenharia-cons-4-8",
+   "sprite": "cons-4",
+   "x": 800,
+   "y": 160,
+   "w": 128,
+   "h": 64,
+   "cell": [
+    25,
+    5
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "engenharia-caixa-9",
+   "sprite": "caixa",
+   "x": 544,
+   "y": 192,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    17,
+    6
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "engenharia-bancada-10",
+   "sprite": "bancada",
+   "x": 96,
+   "y": 416,
+   "w": 96,
+   "h": 32,
+   "cell": [
+    3,
+    13
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "engenharia-bancada-11",
+   "sprite": "bancada",
+   "x": 256,
+   "y": 416,
+   "w": 96,
+   "h": 32,
+   "cell": [
+    8,
+    13
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "engenharia-cons-4-12",
+   "sprite": "cons-4",
+   "x": 704,
+   "y": 416,
+   "w": 128,
+   "h": 64,
+   "cell": [
+    22,
+    13
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "engenharia-caixa-grande-13",
+   "sprite": "caixa-grande",
+   "x": 864,
+   "y": 416,
+   "w": 64,
+   "h": 64,
+   "cell": [
+    27,
+    13
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 3
+  },
+  {
+   "id": "engenharia-caixa-14",
+   "sprite": "caixa",
+   "x": 800,
+   "y": 480,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    25,
+    15
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "engenharia-motor-15",
+   "sprite": "motor",
+   "x": 800,
+   "y": 512,
+   "w": 96,
+   "h": 64,
+   "cell": [
+    25,
+    16
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "engenharia-terminal-16",
+   "sprite": "terminal",
+   "x": 64,
+   "y": 544,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    2,
+    17
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "engenharia-porta",
+   "sprite": "porta-fechada",
+   "x": 512,
+   "y": 608,
+   "w": 64,
+   "h": 32,
+   "cell": [
+    16,
+    19
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "door",
+   "spriteOpen": "porta-aberta",
+   "type": "door",
+   "state": "closed",
+   "locked": false,
+   "door": { "kind": "code", "code": "0417" }
+  },
+  {
+   "id": "engenharia-porta-btn-fora",
+   "sprite": "botao-vermelho",
+   "x": 480,
+   "y": 608,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    15,
+    19
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "button",
+   "spriteOn": "botao-verde",
+   "type": "button",
+   "target": "engenharia-porta",
+   "side": "corredor"
+  },
+  {
+   "id": "engenharia-porta-btn-dentro",
+   "sprite": "botao-vermelho",
+   "x": 576,
+   "y": 608,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    18,
+    19
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "button",
+   "spriteOn": "botao-verde",
+   "type": "button",
+   "target": "engenharia-porta",
+   "side": "sala"
+  }
+ ],
+ "barricadeZones": [
+  {
+   "id": "engenharia-porta-barricada",
+   "door": "engenharia-porta",
+   "x": 512,
+   "y": 544,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "id": "conector-corredor",
+   "type": "connector",
+   "x": 480,
+   "y": 768,
+   "w": 128,
+   "h": 32
+  }
+ ]
+}

@@ -1,0 +1,252 @@
+{
+  "meta": {
+    "image": "zombie.png",
+    "frameWidth": 32,
+    "frameHeight": 40,
+    "columns": 8,
+    "rows": 40,
+    "totalFrames": 320
+  },
+  "animations": {
+    "zombie-idle-down": {
+      "start": 0,
+      "end": 3,
+      "frameRate": 6,
+      "repeat": -1
+    },
+    "zombie-idle-up": {
+      "start": 8,
+      "end": 11,
+      "frameRate": 6,
+      "repeat": -1
+    },
+    "zombie-idle-left": {
+      "start": 16,
+      "end": 19,
+      "frameRate": 6,
+      "repeat": -1
+    },
+    "zombie-idle-right": {
+      "start": 24,
+      "end": 27,
+      "frameRate": 6,
+      "repeat": -1
+    },
+    "zombie-walk-down": {
+      "start": 32,
+      "end": 37,
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "zombie-walk-up": {
+      "start": 40,
+      "end": 45,
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "zombie-walk-left": {
+      "start": 48,
+      "end": 53,
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "zombie-walk-right": {
+      "start": 56,
+      "end": 61,
+      "frameRate": 10,
+      "repeat": -1
+    },
+    "zombie-run-down": {
+      "start": 64,
+      "end": 69,
+      "frameRate": 14,
+      "repeat": -1
+    },
+    "zombie-run-up": {
+      "start": 72,
+      "end": 77,
+      "frameRate": 14,
+      "repeat": -1
+    },
+    "zombie-run-left": {
+      "start": 80,
+      "end": 85,
+      "frameRate": 14,
+      "repeat": -1
+    },
+    "zombie-run-right": {
+      "start": 88,
+      "end": 93,
+      "frameRate": 14,
+      "repeat": -1
+    },
+    "zombie-attack-down": {
+      "start": 96,
+      "end": 100,
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "zombie-attack-up": {
+      "start": 104,
+      "end": 108,
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "zombie-attack-left": {
+      "start": 112,
+      "end": 116,
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "zombie-attack-right": {
+      "start": 120,
+      "end": 124,
+      "frameRate": 12,
+      "repeat": 0
+    },
+    "zombie-scream-down": {
+      "start": 128,
+      "end": 131,
+      "frameRate": 6,
+      "repeat": -1
+    },
+    "zombie-scream-up": {
+      "start": 136,
+      "end": 139,
+      "frameRate": 6,
+      "repeat": -1
+    },
+    "zombie-scream-left": {
+      "start": 144,
+      "end": 147,
+      "frameRate": 6,
+      "repeat": -1
+    },
+    "zombie-scream-right": {
+      "start": 152,
+      "end": 155,
+      "frameRate": 6,
+      "repeat": -1
+    },
+    "zombie-crouch-down": {
+      "start": 160,
+      "end": 163,
+      "frameRate": 6,
+      "repeat": -1
+    },
+    "zombie-crouch-up": {
+      "start": 168,
+      "end": 171,
+      "frameRate": 6,
+      "repeat": -1
+    },
+    "zombie-crouch-left": {
+      "start": 176,
+      "end": 179,
+      "frameRate": 6,
+      "repeat": -1
+    },
+    "zombie-crouch-right": {
+      "start": 184,
+      "end": 187,
+      "frameRate": 6,
+      "repeat": -1
+    },
+    "zombie-crawl-down": {
+      "start": 192,
+      "end": 197,
+      "frameRate": 8,
+      "repeat": -1
+    },
+    "zombie-crawl-up": {
+      "start": 200,
+      "end": 205,
+      "frameRate": 8,
+      "repeat": -1
+    },
+    "zombie-crawl-left": {
+      "start": 208,
+      "end": 213,
+      "frameRate": 8,
+      "repeat": -1
+    },
+    "zombie-crawl-right": {
+      "start": 216,
+      "end": 221,
+      "frameRate": 8,
+      "repeat": -1
+    },
+    "zombie-hit-down": {
+      "start": 224,
+      "end": 226,
+      "frameRate": 10,
+      "repeat": 0
+    },
+    "zombie-hit-up": {
+      "start": 232,
+      "end": 234,
+      "frameRate": 10,
+      "repeat": 0
+    },
+    "zombie-hit-left": {
+      "start": 240,
+      "end": 242,
+      "frameRate": 10,
+      "repeat": 0
+    },
+    "zombie-hit-right": {
+      "start": 248,
+      "end": 250,
+      "frameRate": 10,
+      "repeat": 0
+    },
+    "zombie-death-down": {
+      "start": 256,
+      "end": 262,
+      "frameRate": 8,
+      "repeat": 0
+    },
+    "zombie-death-up": {
+      "start": 264,
+      "end": 270,
+      "frameRate": 8,
+      "repeat": 0
+    },
+    "zombie-death-left": {
+      "start": 272,
+      "end": 278,
+      "frameRate": 8,
+      "repeat": 0
+    },
+    "zombie-death-right": {
+      "start": 280,
+      "end": 286,
+      "frameRate": 8,
+      "repeat": 0
+    },
+    "zombie-dead-down": {
+      "start": 288,
+      "end": 288,
+      "frameRate": 1,
+      "repeat": 0
+    },
+    "zombie-dead-up": {
+      "start": 296,
+      "end": 296,
+      "frameRate": 1,
+      "repeat": 0
+    },
+    "zombie-dead-left": {
+      "start": 304,
+      "end": 304,
+      "frameRate": 1,
+      "repeat": 0
+    },
+    "zombie-dead-right": {
+      "start": 312,
+      "end": 312,
+      "frameRate": 1,
+      "repeat": 0
+    }
+  }
+}

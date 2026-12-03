@@ -1,0 +1,231 @@
+{
+ "image": "moveis-novo.png",
+ "width": 1264,
+ "height": 1264,
+ "background": "transparent",
+ "items": {
+  "guarda-roupa": {
+   "x": 8,
+   "y": 8,
+   "w": 128,
+   "h": 216,
+   "solid": true,
+   "movable": false,
+   "interaction": "open",
+   "weight": 3,
+   "spriteOpen": "guarda-roupa-aberto"
+  },
+  "guarda-roupa-aberto": {
+   "x": 148,
+   "y": 8,
+   "w": 168,
+   "h": 216,
+   "solid": true,
+   "movable": false
+  },
+  "cortina": {
+   "x": 328,
+   "y": 8,
+   "w": 160,
+   "h": 216,
+   "solid": false
+  },
+  "cama": {
+   "x": 500,
+   "y": 8,
+   "w": 184,
+   "h": 200,
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 4
+  },
+  "planta-grande": {
+   "x": 696,
+   "y": 8,
+   "w": 120,
+   "h": 192,
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  "tapete": {
+   "x": 828,
+   "y": 8,
+   "w": 308,
+   "h": 192,
+   "solid": false
+  },
+  "geladeira": {
+   "x": 8,
+   "y": 236,
+   "w": 112,
+   "h": 152,
+   "solid": true,
+   "movable": false,
+   "interaction": "open",
+   "weight": 0,
+   "spriteOpen": "geladeira-aberta"
+  },
+  "geladeira-aberta": {
+   "x": 132,
+   "y": 236,
+   "w": 152,
+   "h": 152,
+   "solid": true,
+   "movable": false
+  },
+  "vaso": {
+   "x": 296,
+   "y": 236,
+   "w": 84,
+   "h": 136,
+   "solid": true,
+   "movable": false
+  },
+  "poltrona": {
+   "x": 392,
+   "y": 236,
+   "w": 112,
+   "h": 128,
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 2
+  },
+  "escrivaninha": {
+   "x": 516,
+   "y": 236,
+   "w": 200,
+   "h": 128,
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 2
+  },
+  "bancada": {
+   "x": 728,
+   "y": 236,
+   "w": 308,
+   "h": 128,
+   "solid": true,
+   "movable": false,
+   "interaction": "open",
+   "weight": 0
+  },
+  "banheira": {
+   "x": 1048,
+   "y": 236,
+   "w": 200,
+   "h": 128,
+   "solid": true,
+   "movable": false
+  },
+  "pia": {
+   "x": 8,
+   "y": 400,
+   "w": 92,
+   "h": 120,
+   "solid": true,
+   "movable": false
+  },
+  "sofa": {
+   "x": 112,
+   "y": 400,
+   "w": 248,
+   "h": 112,
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 3
+  },
+  "tv": {
+   "x": 372,
+   "y": 400,
+   "w": 192,
+   "h": 112,
+   "solid": false
+  },
+  "rack-tv": {
+   "x": 576,
+   "y": 400,
+   "w": 216,
+   "h": 112,
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 2
+  },
+  "caixa": {
+   "x": 804,
+   "y": 400,
+   "w": 108,
+   "h": 104,
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  "mesa-jantar": {
+   "x": 924,
+   "y": 400,
+   "w": 216,
+   "h": 96,
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 2
+  },
+  "buffet": {
+   "x": 8,
+   "y": 532,
+   "w": 152,
+   "h": 96,
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 2
+  },
+  "cadeira-baixo": {
+   "x": 172,
+   "y": 532,
+   "w": 48,
+   "h": 64,
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  "cadeira-cima": {
+   "x": 232,
+   "y": 532,
+   "w": 48,
+   "h": 64,
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  "cadeira-esq": {
+   "x": 292,
+   "y": 532,
+   "w": 48,
+   "h": 64,
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  "cadeira-dir": {
+   "x": 352,
+   "y": 532,
+   "w": 48,
+   "h": 64,
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  }
+ }
+}

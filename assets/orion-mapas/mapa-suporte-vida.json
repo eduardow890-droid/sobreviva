@@ -1,0 +1,602 @@
+{
+ "id": "suporte-vida",
+ "name": "Sistema de Suporte de Vida",
+ "image": "mapa-suporte-vida.png",
+ "atlas": "orion-objetos.json",
+ "tileSize": 32,
+ "cols": 32,
+ "rows": 25,
+ "width": 1024,
+ "height": 800,
+ "pixelScale": 2,
+ "coordinateSystem": "pixels",
+ "collisions": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 1024,
+   "h": 32
+  },
+  {
+   "x": 640,
+   "y": 32,
+   "w": 32,
+   "h": 160
+  },
+  {
+   "x": 352,
+   "y": 32,
+   "w": 32,
+   "h": 160
+  },
+  {
+   "x": 0,
+   "y": 32,
+   "w": 32,
+   "h": 384
+  },
+  {
+   "x": 992,
+   "y": 32,
+   "w": 32,
+   "h": 384
+  },
+  {
+   "x": 640,
+   "y": 256,
+   "w": 32,
+   "h": 160
+  },
+  {
+   "x": 352,
+   "y": 256,
+   "w": 32,
+   "h": 160
+  },
+  {
+   "x": 224,
+   "y": 416,
+   "w": 256,
+   "h": 32
+  },
+  {
+   "x": 864,
+   "y": 416,
+   "w": 160,
+   "h": 32
+  },
+  {
+   "x": 544,
+   "y": 416,
+   "w": 256,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 416,
+   "w": 160,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 448,
+   "w": 32,
+   "h": 160
+  },
+  {
+   "x": 992,
+   "y": 448,
+   "w": 32,
+   "h": 160
+  },
+  {
+   "x": 0,
+   "y": 608,
+   "w": 480,
+   "h": 32
+  },
+  {
+   "x": 544,
+   "y": 608,
+   "w": 480,
+   "h": 32
+  },
+  {
+   "x": 576,
+   "y": 640,
+   "w": 448,
+   "h": 128
+  },
+  {
+   "x": 0,
+   "y": 640,
+   "w": 448,
+   "h": 128
+  },
+  {
+   "x": 0,
+   "y": 768,
+   "w": 1024,
+   "h": 32
+  }
+ ],
+ "spawn": {
+  "player": {
+   "x": 512,
+   "y": 720
+  }
+ },
+ "objects": [
+  {
+   "id": "suporte-vida-hidroponia-0",
+   "sprite": "hidroponia",
+   "x": 64,
+   "y": 64,
+   "w": 96,
+   "h": 32,
+   "cell": [
+    2,
+    2
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "suporte-vida-hidroponia-1",
+   "sprite": "hidroponia",
+   "x": 192,
+   "y": 64,
+   "w": 96,
+   "h": 32,
+   "cell": [
+    6,
+    2
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "suporte-vida-hidroponia-2",
+   "sprite": "hidroponia",
+   "x": 64,
+   "y": 160,
+   "w": 96,
+   "h": 32,
+   "cell": [
+    2,
+    5
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "suporte-vida-hidroponia-3",
+   "sprite": "hidroponia",
+   "x": 192,
+   "y": 160,
+   "w": 96,
+   "h": 32,
+   "cell": [
+    6,
+    5
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "suporte-vida-hidroponia-4",
+   "sprite": "hidroponia",
+   "x": 64,
+   "y": 288,
+   "w": 96,
+   "h": 32,
+   "cell": [
+    2,
+    9
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "suporte-vida-hidroponia-5",
+   "sprite": "hidroponia",
+   "x": 192,
+   "y": 288,
+   "w": 96,
+   "h": 32,
+   "cell": [
+    6,
+    9
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "suporte-vida-filtro-ar-6",
+   "sprite": "filtro-ar",
+   "x": 384,
+   "y": 32,
+   "w": 64,
+   "h": 64,
+   "cell": [
+    12,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "suporte-vida-filtro-ar-7",
+   "sprite": "filtro-ar",
+   "x": 448,
+   "y": 32,
+   "w": 64,
+   "h": 64,
+   "cell": [
+    14,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "suporte-vida-filtro-ar-8",
+   "sprite": "filtro-ar",
+   "x": 512,
+   "y": 32,
+   "w": 64,
+   "h": 64,
+   "cell": [
+    16,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "suporte-vida-tanque-o2-9",
+   "sprite": "tanque-o2",
+   "x": 416,
+   "y": 128,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    13,
+    4
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "suporte-vida-tanque-o2-10",
+   "sprite": "tanque-o2",
+   "x": 480,
+   "y": 128,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    15,
+    4
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "suporte-vida-tanque-o2-11",
+   "sprite": "tanque-o2",
+   "x": 544,
+   "y": 128,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    17,
+    4
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "suporte-vida-tanque-agua-12",
+   "sprite": "tanque-agua",
+   "x": 704,
+   "y": 32,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    22,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "suporte-vida-tanque-agua-13",
+   "sprite": "tanque-agua",
+   "x": 768,
+   "y": 32,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    24,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "suporte-vida-tanque-agua-14",
+   "sprite": "tanque-agua",
+   "x": 832,
+   "y": 32,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    26,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "suporte-vida-tanque-agua-15",
+   "sprite": "tanque-agua",
+   "x": 896,
+   "y": 32,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    28,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "suporte-vida-tanque-grande-16",
+   "sprite": "tanque-grande",
+   "x": 704,
+   "y": 128,
+   "w": 64,
+   "h": 96,
+   "cell": [
+    22,
+    4
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "suporte-vida-tanque-grande-17",
+   "sprite": "tanque-grande",
+   "x": 864,
+   "y": 128,
+   "w": 64,
+   "h": 96,
+   "cell": [
+    27,
+    4
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "suporte-vida-cons-4-18",
+   "sprite": "cons-4",
+   "x": 736,
+   "y": 288,
+   "w": 128,
+   "h": 64,
+   "cell": [
+    23,
+    9
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "suporte-vida-cons-4-19",
+   "sprite": "cons-4",
+   "x": 224,
+   "y": 480,
+   "w": 128,
+   "h": 64,
+   "cell": [
+    7,
+    15
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "suporte-vida-cons-4-20",
+   "sprite": "cons-4",
+   "x": 672,
+   "y": 480,
+   "w": 128,
+   "h": 64,
+   "cell": [
+    21,
+    15
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "suporte-vida-terminal-21",
+   "sprite": "terminal",
+   "x": 64,
+   "y": 480,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    2,
+    15
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "suporte-vida-cadeira-22",
+   "sprite": "cadeira",
+   "x": 288,
+   "y": 544,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    9,
+    17
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "suporte-vida-locker-23",
+   "sprite": "locker",
+   "x": 32,
+   "y": 544,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    1,
+    17
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open"
+  },
+  {
+   "id": "suporte-vida-locker-24",
+   "sprite": "locker",
+   "x": 960,
+   "y": 480,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    30,
+    15
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open"
+  },
+  {
+   "id": "suporte-vida-coluna-25",
+   "sprite": "coluna",
+   "x": 416,
+   "y": 320,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    13,
+    10
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "suporte-vida-coluna-26",
+   "sprite": "coluna",
+   "x": 576,
+   "y": 320,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    18,
+    10
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "suporte-vida-porta",
+   "sprite": "porta-fechada",
+   "x": 480,
+   "y": 608,
+   "w": 64,
+   "h": 32,
+   "cell": [
+    15,
+    19
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "door",
+   "spriteOpen": "porta-aberta",
+   "type": "door",
+   "state": "closed",
+   "locked": false,
+   "door": { "kind": "power", "minimumPower": "principal" }
+  },
+  {
+   "id": "suporte-vida-porta-btn-fora",
+   "sprite": "botao-vermelho",
+   "x": 448,
+   "y": 608,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    14,
+    19
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "button",
+   "spriteOn": "botao-verde",
+   "type": "button",
+   "target": "suporte-vida-porta",
+   "side": "corredor"
+  },
+  {
+   "id": "suporte-vida-porta-btn-dentro",
+   "sprite": "botao-vermelho",
+   "x": 544,
+   "y": 608,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    17,
+    19
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "button",
+   "spriteOn": "botao-verde",
+   "type": "button",
+   "target": "suporte-vida-porta",
+   "side": "sala"
+  }
+ ],
+ "barricadeZones": [
+  {
+   "id": "suporte-vida-porta-barricada",
+   "door": "suporte-vida-porta",
+   "x": 480,
+   "y": 544,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "id": "conector-corredor",
+   "type": "connector",
+   "x": 448,
+   "y": 768,
+   "w": 128,
+   "h": 32
+  }
+ ]
+}

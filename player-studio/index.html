@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Oficina do personagem (jogador)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="index">
+<header>
+  <h1>Oficina do personagem (jogador)</h1>
+  <span class="sub">Pixel art 32×40 para Phaser 3</span>
+  <div class="spacer"></div>
+  <button id="btn-random">🎲 Sortear</button>
+  <button id="btn-reset">↺ Resetar</button>
+  <button id="btn-export-png">⬇ Spritesheet PNG</button>
+  <button id="btn-export-json">⬇ JSON</button>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>Pré-visualização</h2>
+    <div class="canvas-wrap"><canvas id="preview"></canvas></div>
+    <div class="row"><label>Animação</label><select id="sel-anim"></select></div>
+    <div class="row"><label>Direção</label><select id="sel-dir"><option value="down">Baixo</option><option value="up">Cima</option><option value="left">Esquerda</option><option value="right">Direita</option></select></div>
+    <div class="row"><button id="btn-play" class="on">⏸ Pausar</button><button id="btn-prev">◀</button><span id="frame-info" class="mono">1 / 4</span><button id="btn-next">▶</button></div>
+    <div class="row"><label>FPS</label><input type="range" id="rng-fps" min="1" max="30" value="6"><span id="fps-val" class="mono">6</span></div>
+    <div class="row"><label>Zoom</label><input type="range" id="rng-zoom" min="1" max="12" value="6"><span id="zoom-val" class="mono">6×</span></div>
+    <div class="frames-strip" id="frames-strip"></div>
+  </section>
+  <section class="panel">
+    <h2>Editor de pixels</h2>
+    <div class="editor-toolbar">
+      <button data-tool="brush" class="on">🖌 Pincel</button><button data-tool="eraser">🧽 Borracha</button><button data-tool="picker">💧 Conta-gotas</button>
+      <span class="sep"></span><input type="color" id="pick-color" value="#ff0000"><span class="sep"></span>
+      <label class="chk"><input type="checkbox" id="chk-grid" checked> Grade</label><span class="sep"></span>
+      <button id="btn-undo">↶ Desfazer</button><button id="btn-redo">↷ Refazer</button><button id="btn-reset-frame">⟲ Reset frame</button>
+    </div>
+    <div class="canvas-wrap editor-wrap"><canvas id="editor"></canvas></div>
+    <p class="hint">As edições são salvas por animação, direção e frame.</p>
+  </section>
+  <section class="panel custom-panel">
+    <h2>Personagem</h2><div id="custom-controls"></div>
+    <h2 style="margin-top:14px">Phaser 3</h2>
+    <pre id="phaser-code" class="code"></pre>
+    <div class="row"><button id="btn-copy-code">📋 Copiar código</button><button id="btn-download-code">⬇ Baixar .js</button></div>
+  </section>
+</main>
+<script src="player-state.js"></script>
+<script src="player-renderer.js"></script>
+<script src="player-editor.js"></script>
+<script src="player-export.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

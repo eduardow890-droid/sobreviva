@@ -1,0 +1,432 @@
+{
+ "id": "laboratorio",
+ "name": "Laborat\u00f3rio de Pesquisa",
+ "image": "mapa-laboratorio.png",
+ "atlas": "orion-objetos.json",
+ "tileSize": 32,
+ "cols": 32,
+ "rows": 25,
+ "width": 1024,
+ "height": 800,
+ "pixelScale": 2,
+ "coordinateSystem": "pixels",
+ "collisions": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 1024,
+   "h": 32
+  },
+  {
+   "x": 640,
+   "y": 32,
+   "w": 32,
+   "h": 128
+  },
+  {
+   "x": 992,
+   "y": 32,
+   "w": 32,
+   "h": 320
+  },
+  {
+   "x": 640,
+   "y": 224,
+   "w": 32,
+   "h": 128
+  },
+  {
+   "x": 640,
+   "y": 352,
+   "w": 384,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 32,
+   "w": 32,
+   "h": 576
+  },
+  {
+   "x": 992,
+   "y": 384,
+   "w": 32,
+   "h": 224
+  },
+  {
+   "x": 0,
+   "y": 608,
+   "w": 480,
+   "h": 32
+  },
+  {
+   "x": 544,
+   "y": 608,
+   "w": 480,
+   "h": 32
+  },
+  {
+   "x": 576,
+   "y": 640,
+   "w": 448,
+   "h": 128
+  },
+  {
+   "x": 0,
+   "y": 640,
+   "w": 448,
+   "h": 128
+  },
+  {
+   "x": 0,
+   "y": 768,
+   "w": 1024,
+   "h": 32
+  }
+ ],
+ "spawn": {
+  "player": {
+   "x": 512,
+   "y": 720
+  }
+ },
+ "objects": [
+  {
+   "id": "laboratorio-tanque-lab-0",
+   "sprite": "tanque-lab",
+   "x": 64,
+   "y": 32,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    2,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "laboratorio-tanque-lab-1",
+   "sprite": "tanque-lab",
+   "x": 128,
+   "y": 32,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    4,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "laboratorio-tanque-lab-2",
+   "sprite": "tanque-lab",
+   "x": 192,
+   "y": 32,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    6,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "laboratorio-tanque-lab-3",
+   "sprite": "tanque-lab",
+   "x": 256,
+   "y": 32,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    8,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "laboratorio-cons-4-4",
+   "sprite": "cons-4",
+   "x": 384,
+   "y": 32,
+   "w": 128,
+   "h": 64,
+   "cell": [
+    12,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "laboratorio-cons-4-5",
+   "sprite": "cons-4",
+   "x": 448,
+   "y": 128,
+   "w": 128,
+   "h": 64,
+   "cell": [
+    14,
+    4
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "laboratorio-tanque-grande-6",
+   "sprite": "tanque-grande",
+   "x": 704,
+   "y": 64,
+   "w": 64,
+   "h": 96,
+   "cell": [
+    22,
+    2
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "laboratorio-tanque-grande-7",
+   "sprite": "tanque-grande",
+   "x": 832,
+   "y": 64,
+   "w": 64,
+   "h": 96,
+   "cell": [
+    26,
+    2
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "laboratorio-centrifuga-8",
+   "sprite": "centrifuga",
+   "x": 736,
+   "y": 224,
+   "w": 64,
+   "h": 64,
+   "cell": [
+    23,
+    7
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "laboratorio-cons-4-9",
+   "sprite": "cons-4",
+   "x": 864,
+   "y": 224,
+   "w": 128,
+   "h": 64,
+   "cell": [
+    27,
+    7
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "laboratorio-mesa-lab-10",
+   "sprite": "mesa-lab",
+   "x": 96,
+   "y": 224,
+   "w": 96,
+   "h": 32,
+   "cell": [
+    3,
+    7
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "laboratorio-mesa-lab-11",
+   "sprite": "mesa-lab",
+   "x": 256,
+   "y": 224,
+   "w": 96,
+   "h": 32,
+   "cell": [
+    8,
+    7
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "laboratorio-mesa-lab-12",
+   "sprite": "mesa-lab",
+   "x": 96,
+   "y": 320,
+   "w": 96,
+   "h": 32,
+   "cell": [
+    3,
+    10
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "laboratorio-mesa-lab-13",
+   "sprite": "mesa-lab",
+   "x": 256,
+   "y": 320,
+   "w": 96,
+   "h": 32,
+   "cell": [
+    8,
+    10
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "laboratorio-scanner-14",
+   "sprite": "scanner",
+   "x": 448,
+   "y": 256,
+   "w": 64,
+   "h": 64,
+   "cell": [
+    14,
+    8
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "laboratorio-estante-15",
+   "sprite": "estante",
+   "x": 800,
+   "y": 416,
+   "w": 64,
+   "h": 32,
+   "cell": [
+    25,
+    13
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open",
+   "loot": ["cartao_nivel_2"]
+  },
+  {
+   "id": "laboratorio-estante-16",
+   "sprite": "estante",
+   "x": 864,
+   "y": 416,
+   "w": 64,
+   "h": 32,
+   "cell": [
+    27,
+    13
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open"
+  },
+  {
+   "id": "laboratorio-geladeira-17",
+   "sprite": "geladeira",
+   "x": 928,
+   "y": 416,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    29,
+    13
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open"
+  },
+  {
+   "id": "laboratorio-porta",
+   "sprite": "porta-fechada",
+   "x": 480,
+   "y": 608,
+   "w": 64,
+   "h": 32,
+   "cell": [
+    15,
+    19
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "door",
+   "spriteOpen": "porta-aberta",
+   "type": "door",
+   "state": "closed",
+   "locked": false,
+   "door": { "kind": "card", "level": 2 }
+  },
+  {
+   "id": "laboratorio-porta-btn-fora",
+   "sprite": "botao-vermelho",
+   "x": 448,
+   "y": 608,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    14,
+    19
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "button",
+   "spriteOn": "botao-verde",
+   "type": "button",
+   "target": "laboratorio-porta",
+   "side": "corredor"
+  },
+  {
+   "id": "laboratorio-porta-btn-dentro",
+   "sprite": "botao-vermelho",
+   "x": 544,
+   "y": 608,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    17,
+    19
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "button",
+   "spriteOn": "botao-verde",
+   "type": "button",
+   "target": "laboratorio-porta",
+   "side": "sala"
+  }
+ ],
+ "barricadeZones": [
+  {
+   "id": "laboratorio-porta-barricada",
+   "door": "laboratorio-porta",
+   "x": 480,
+   "y": 544,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "id": "conector-corredor",
+   "type": "connector",
+   "x": 448,
+   "y": 768,
+   "w": 128,
+   "h": 32
+  }
+ ]
+}

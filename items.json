@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "items": {
+    "lanterna": {
+      "name": "Lanterna",
+      "category": "equipment",
+      "effect": "equip_flashlight",
+      "radius": 190,
+      "flicker": {
+        "minInterval": 6,
+        "maxInterval": 14,
+        "stutters": [2, 5],
+        "stutterMs": [60, 160],
+        "blackoutMs": [300, 1200],
+        "longChance": 0.15,
+        "emberLevel": 0.15
+      },
+      "message": "Lanterna equipada. Pressione F (J2: N) para ligar ou desligar."
+    },
+    "cartao_nivel_1": { "name": "Cartao de acesso nivel 1", "category": "key" },
+    "cartao_nivel_2": { "name": "Cartao de acesso nivel 2", "category": "key" },
+    "fusivel": { "name": "Fusivel", "category": "key" },
+    "ferramenta": { "name": "Ferramenta", "category": "key" }
+  }
+}

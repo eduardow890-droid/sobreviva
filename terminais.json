@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "defaults": {
+    "*": {
+      "title": "Registro local",
+      "minimumPower": "auxiliar",
+      "text": "Nenhum registro detalhado disponivel neste equipamento."
+    },
+    "terminal": {
+      "title": "Terminal de bordo",
+      "minimumPower": "auxiliar",
+      "text": "Sem novos avisos. Sistema de bordo em espera."
+    },
+    "scanner": {
+      "title": "Scanner medico",
+      "minimumPower": "auxiliar",
+      "text": "Scanner sem energia suficiente para iniciar uma leitura."
+    },
+    "camara-quarentena": {
+      "title": "Camara de quarentena",
+      "minimumPower": "emergencia",
+      "text": "Pressurizacao estavel. Registro local sem atualizacoes."
+    },
+    "nucleo-reator": {
+      "title": "Controle do reator",
+      "minimumPower": "emergencia",
+      "text": "Leitura do nucleo disponivel. Nenhum comando de manutencao foi iniciado."
+    }
+  },
+  "records": {
+    "alojamentos-terminal-2": {
+      "title": "Quadro de avisos — Alojamentos",
+      "minimumPower": "emergencia",
+      "text": "Lembrete: mantenha lanternas no armario comum. Reporte falhas de iluminacao a Engenharia."
+    },
+    "engenharia-terminal-16": {
+      "title": "Registro de Engenharia",
+      "minimumPower": "auxiliar",
+      "text": "Ferramentas e componentes devem retornar ao painel apos o uso. Reporte falhas de energia ao supervisor de turno."
+    },
+    "suporte-vida-terminal-21": {
+      "title": "Painel de suporte de vida",
+      "minimumPower": "emergencia",
+      "text": "Ventilacao em modo de contingencia. Verifique a distribuicao de energia antes de reiniciar os sistemas."
+    }
+  }
+}

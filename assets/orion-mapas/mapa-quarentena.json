@@ -1,0 +1,532 @@
+{
+ "id": "quarentena",
+ "name": "Quarentena",
+ "image": "mapa-quarentena.png",
+ "atlas": "orion-objetos.json",
+ "tileSize": 32,
+ "cols": 26,
+ "rows": 23,
+ "width": 832,
+ "height": 736,
+ "pixelScale": 2,
+ "coordinateSystem": "pixels",
+ "collisions": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 832,
+   "h": 32
+  },
+  {
+   "x": 192,
+   "y": 32,
+   "w": 32,
+   "h": 32
+  },
+  {
+   "x": 608,
+   "y": 32,
+   "w": 32,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 32,
+   "w": 32,
+   "h": 128
+  },
+  {
+   "x": 800,
+   "y": 32,
+   "w": 32,
+   "h": 128
+  },
+  {
+   "x": 192,
+   "y": 128,
+   "w": 32,
+   "h": 32
+  },
+  {
+   "x": 608,
+   "y": 128,
+   "w": 32,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 160,
+   "w": 224,
+   "h": 32
+  },
+  {
+   "x": 608,
+   "y": 160,
+   "w": 224,
+   "h": 32
+  },
+  {
+   "x": 192,
+   "y": 192,
+   "w": 32,
+   "h": 32
+  },
+  {
+   "x": 608,
+   "y": 192,
+   "w": 32,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 192,
+   "w": 32,
+   "h": 128
+  },
+  {
+   "x": 800,
+   "y": 192,
+   "w": 32,
+   "h": 128
+  },
+  {
+   "x": 192,
+   "y": 288,
+   "w": 32,
+   "h": 32
+  },
+  {
+   "x": 608,
+   "y": 288,
+   "w": 32,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 320,
+   "w": 224,
+   "h": 32
+  },
+  {
+   "x": 608,
+   "y": 320,
+   "w": 224,
+   "h": 32
+  },
+  {
+   "x": 192,
+   "y": 352,
+   "w": 32,
+   "h": 32
+  },
+  {
+   "x": 608,
+   "y": 352,
+   "w": 32,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 352,
+   "w": 32,
+   "h": 128
+  },
+  {
+   "x": 800,
+   "y": 352,
+   "w": 32,
+   "h": 128
+  },
+  {
+   "x": 192,
+   "y": 448,
+   "w": 32,
+   "h": 32
+  },
+  {
+   "x": 608,
+   "y": 448,
+   "w": 32,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 480,
+   "w": 224,
+   "h": 32
+  },
+  {
+   "x": 608,
+   "y": 480,
+   "w": 224,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 512,
+   "w": 32,
+   "h": 32
+  },
+  {
+   "x": 800,
+   "y": 512,
+   "w": 32,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 544,
+   "w": 384,
+   "h": 32
+  },
+  {
+   "x": 448,
+   "y": 544,
+   "w": 384,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 576,
+   "w": 352,
+   "h": 128
+  },
+  {
+   "x": 480,
+   "y": 576,
+   "w": 352,
+   "h": 128
+  },
+  {
+   "x": 0,
+   "y": 704,
+   "w": 832,
+   "h": 32
+  }
+ ],
+ "spawn": {
+  "player": {
+   "x": 416,
+   "y": 656
+  }
+ },
+ "objects": [
+  {
+   "id": "quarentena-maca-0",
+   "sprite": "maca",
+   "x": 64,
+   "y": 64,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    2,
+    2
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "quarentena-cadeira-1",
+   "sprite": "cadeira",
+   "x": 128,
+   "y": 64,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    4,
+    2
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "quarentena-maca-2",
+   "sprite": "maca",
+   "x": 736,
+   "y": 64,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    23,
+    2
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "quarentena-cadeira-3",
+   "sprite": "cadeira",
+   "x": 672,
+   "y": 64,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    21,
+    2
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "quarentena-maca-4",
+   "sprite": "maca",
+   "x": 64,
+   "y": 224,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    2,
+    7
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "quarentena-cadeira-5",
+   "sprite": "cadeira",
+   "x": 128,
+   "y": 224,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    4,
+    7
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "quarentena-maca-6",
+   "sprite": "maca",
+   "x": 736,
+   "y": 224,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    23,
+    7
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "quarentena-cadeira-7",
+   "sprite": "cadeira",
+   "x": 672,
+   "y": 224,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    21,
+    7
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "quarentena-maca-8",
+   "sprite": "maca",
+   "x": 64,
+   "y": 384,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    2,
+    12
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "quarentena-cadeira-9",
+   "sprite": "cadeira",
+   "x": 128,
+   "y": 384,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    4,
+    12
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "quarentena-maca-10",
+   "sprite": "maca",
+   "x": 736,
+   "y": 384,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    23,
+    12
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "quarentena-cadeira-11",
+   "sprite": "cadeira",
+   "x": 672,
+   "y": 384,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    21,
+    12
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "quarentena-cons-4-12",
+   "sprite": "cons-4",
+   "x": 352,
+   "y": 128,
+   "w": 128,
+   "h": 64,
+   "cell": [
+    11,
+    4
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "quarentena-cadeira-13",
+   "sprite": "cadeira",
+   "x": 384,
+   "y": 192,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    12,
+    6
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "quarentena-camara-quarentena-14",
+   "sprite": "camara-quarentena",
+   "x": 288,
+   "y": 288,
+   "w": 64,
+   "h": 96,
+   "cell": [
+    9,
+    9
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "quarentena-camara-quarentena-15",
+   "sprite": "camara-quarentena",
+   "x": 480,
+   "y": 288,
+   "w": 64,
+   "h": 96,
+   "cell": [
+    15,
+    9
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "quarentena-porta",
+   "sprite": "porta-fechada",
+   "x": 384,
+   "y": 544,
+   "w": 64,
+   "h": 32,
+   "cell": [
+    12,
+    17
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "door",
+   "spriteOpen": "porta-aberta",
+   "type": "door",
+   "state": "closed",
+   "locked": false,
+   "door": { "kind": "remote" }
+  },
+  {
+   "id": "quarentena-porta-btn-fora",
+   "sprite": "botao-vermelho",
+   "x": 352,
+   "y": 544,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    11,
+    17
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "button",
+   "spriteOn": "botao-verde",
+   "type": "button",
+   "target": "quarentena-porta",
+   "side": "corredor"
+  },
+  {
+   "id": "quarentena-porta-btn-dentro",
+   "sprite": "botao-vermelho",
+   "x": 448,
+   "y": 544,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    14,
+    17
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "button",
+   "spriteOn": "botao-verde",
+   "type": "button",
+   "target": "quarentena-porta",
+   "side": "sala"
+  }
+ ],
+ "barricadeZones": [
+  {
+   "id": "quarentena-porta-barricada",
+   "door": "quarentena-porta",
+   "x": 384,
+   "y": 480,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "id": "conector-corredor",
+   "type": "connector",
+   "x": 352,
+   "y": 704,
+   "w": 128,
+   "h": 32
+  }
+ ]
+}

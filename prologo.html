@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sobreviva — Prólogo Orion-7</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="prologo.css">
+  <link rel="manifest" href="manifest.webmanifest">
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div><h1>Sobreviva — Orion-7</h1><p>Prólogo · Alojamentos</p></div>
+      <div class="actions">
+        <button id="inventory-toggle">Inventário</button>
+        <button id="readings-toggle">Gravações</button>
+        <button id="audio-start">Ativar áudio</button>
+        <button id="skip-prologue" disabled>Pular prólogo</button>
+        <label><input id="reduced-effects" type="checkbox"> reduzir efeitos</label>
+        <a href="prologo.html?mode=local2">modo 2 jogadores</a>
+      </div>
+    </header>
+    <section class="stage">
+      <canvas id="orion" width="1024" height="672"></canvas>
+      <div id="loading">Carregando Orion-7…</div>
+      <div id="dialog"></div>
+      <div id="objective"></div>
+      <div id="hint"></div>
+      <div id="interaction-progress"></div>
+      <section id="start-panel" class="ui-panel flow-panel" hidden>
+        <div class="panel-heading"><h2>Sobreviva — Orion-7</h2></div>
+        <p id="save-message">Escolha como iniciar.</p>
+        <div class="flow-actions">
+          <button id="continue-game" hidden>Continuar</button>
+          <button id="new-game">Nova partida</button>
+        </div>
+      </section>
+      <section id="ship-map-panel" class="ui-panel flow-panel" hidden>
+        <div class="panel-heading"><h2>Mapa da nave</h2><button data-close="ship-map-panel">Fechar</button></div>
+        <p id="ship-map-room"></p>
+        <div id="ship-destinations"></div>
+      </section>
+      <section id="game-over-panel" class="ui-panel flow-panel" hidden>
+        <div class="panel-heading"><h2>Fim de partida</h2></div>
+        <p>Ambos os jogadores estao caidos.</p>
+        <button id="restart-game">Reiniciar</button>
+      </section>
+      <div id="transition-fade" aria-hidden="true"></div>
+      <section id="inventory-panel" class="ui-panel" hidden>
+        <div class="panel-heading"><h2>Inventário</h2><button data-close="inventory-panel">Fechar</button></div>
+        <div id="inventory-content"></div>
+      </section>
+      <section id="terminal-panel" class="ui-panel" hidden>
+        <div class="panel-heading"><h2 id="terminal-title"></h2><button data-close="terminal-panel">Fechar</button></div>
+        <p id="terminal-text"></p>
+      </section>
+      <section id="code-panel" class="ui-panel" hidden>
+        <div class="panel-heading"><h2>Código da porta</h2><button data-close="code-panel">Fechar</button></div>
+        <form id="code-form">
+          <label for="door-code">Código</label>
+          <input id="door-code" autocomplete="off" inputmode="numeric" maxlength="12">
+          <button type="submit">Confirmar</button>
+        </form>
+      </section>
+      <div class="touch">
+        <div class="pad">
+          <button data-key="w">▲</button>
+          <div><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div>
+        </div>
+        <div class="touch-actions">
+          <button data-key="e">E</button><button data-key="shift">Correr</button>
+          <button data-key="c">Agachar</button><button data-key=" ">Atacar</button><button data-key="f">Luz</button>
+        </div>
+      </div>
+    </section>
+    <footer>
+      <span>J1: WASD/setas · E interagir/segure para empurrar · Espaço atacar · Shift correr · C agachar · F lanterna · J2: IJKL/UOPM · N lanterna</span>
+      <span id="key-items-hud">Itens-chave: nenhum</span>
+      <span id="status">Carregando…</span>
+    </footer>
+  </main>
+  <script src="furniture-sprites.js"></script>
+  <script src="event-runner.js"></script>
+  <script src="lighting.js"></script>
+  <script src="audio-bus.js"></script>
+  <script src="companion.js"></script>
+  <script src="network-client.js"></script>
+  <script type="module" src="orion-game.js"></script>
+  <script>
+    const localHost = ['localhost', '127.0.0.1', '::1'].includes(location.hostname)
+      || location.hostname.endsWith('.localhost');
+    if ('serviceWorker' in navigator) {
+      if (!localHost || new URLSearchParams(location.search).get('sw') === '1') {
+        navigator.serviceWorker.register('sw.js').catch(error => console.error('Falha ao registrar service worker', error));
+      } else {
+        navigator.serviceWorker.getRegistrations()
+          .then(registrations => Promise.all(registrations.map(registration => registration.unregister())))
+          .catch(error => console.error('Falha ao remover service worker de desenvolvimento', error));
+      }
+    }
+  </script>
+</body>
+</html>

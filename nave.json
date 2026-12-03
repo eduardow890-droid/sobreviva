@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "startRoom": "alojamentos",
+  "corridors": {
+    "superior": ["alojamentos", "convivencia", "observatorio"],
+    "central": ["ponte", "ala-medica", "quarentena", "laboratorio"],
+    "inferior": ["hangar", "engenharia", "reator", "suporte-vida"]
+  },
+  "rooms": {
+    "alojamentos": {
+      "name": "Alojamentos",
+      "corridor": "superior",
+      "sector": "habitacao",
+      "entry": { "x": 512, "y": 592 },
+      "connector": { "x": 464, "y": 520, "w": 96, "h": 48 }
+    },
+    "convivencia": {
+      "name": "Convivencia",
+      "corridor": "superior",
+      "sector": "convivencia",
+      "entry": { "x": 416, "y": 656 },
+      "connector": { "x": 368, "y": 624, "w": 96, "h": 64 }
+    },
+    "observatorio": {
+      "name": "Observatorio",
+      "corridor": "superior",
+      "sector": "observatorio",
+      "entry": { "x": 512, "y": 720 },
+      "connector": { "x": 464, "y": 688, "w": 96, "h": 64 }
+    },
+    "ponte": {
+      "name": "Ponte",
+      "corridor": "central",
+      "sector": "navegacao",
+      "entry": { "x": 384, "y": 656 },
+      "connector": { "x": 336, "y": 624, "w": 96, "h": 64 }
+    },
+    "ala-medica": {
+      "name": "Ala medica",
+      "corridor": "central",
+      "sector": "medico",
+      "entry": { "x": 480, "y": 656 },
+      "connector": { "x": 432, "y": 624, "w": 96, "h": 64 }
+    },
+    "quarentena": {
+      "name": "Quarentena",
+      "corridor": "central",
+      "sector": "quarentena",
+      "entry": { "x": 416, "y": 656 },
+      "connector": { "x": 368, "y": 624, "w": 96, "h": 64 }
+    },
+    "laboratorio": {
+      "name": "Laboratorio",
+      "corridor": "central",
+      "sector": "pesquisa",
+      "entry": { "x": 512, "y": 720 },
+      "connector": { "x": 464, "y": 688, "w": 96, "h": 64 }
+    },
+    "hangar": {
+      "name": "Hangar",
+      "corridor": "inferior",
+      "sector": "hangar",
+      "entry": { "x": 672, "y": 848 },
+      "connector": { "x": 624, "y": 816, "w": 96, "h": 64 }
+    },
+    "engenharia": {
+      "name": "Engenharia",
+      "corridor": "inferior",
+      "sector": "engenharia",
+      "entry": { "x": 544, "y": 720 },
+      "connector": { "x": 496, "y": 688, "w": 96, "h": 64 }
+    },
+    "reator": {
+      "name": "Reator",
+      "corridor": "inferior",
+      "sector": "reator",
+      "entry": { "x": 448, "y": 912 },
+      "connector": { "x": 400, "y": 880, "w": 96, "h": 64 }
+    },
+    "suporte-vida": {
+      "name": "Suporte de vida",
+      "corridor": "inferior",
+      "sector": "suporte_vida",
+      "entry": { "x": 512, "y": 720 },
+      "connector": { "x": 464, "y": 688, "w": 96, "h": 64 }
+    }
+  },
+  "connections": [
+    { "id": "alojamentos-convivencia", "from": "alojamentos", "to": "convivencia", "bidirectional": true },
+    { "id": "convivencia-observatorio", "from": "convivencia", "to": "observatorio", "bidirectional": true },
+    { "id": "observatorio-ala-medica", "from": "observatorio", "to": "ala-medica", "bidirectional": true },
+    { "id": "ala-medica-quarentena", "from": "ala-medica", "to": "quarentena", "bidirectional": true },
+    { "id": "quarentena-laboratorio", "from": "quarentena", "to": "laboratorio", "bidirectional": true, "requirements": { "keyItem": "cartao_nivel_1" } },
+    { "id": "laboratorio-ponte", "from": "laboratorio", "to": "ponte", "bidirectional": true, "requirements": { "flag": "ponteLiberada", "power": { "sector": "navegacao", "minimum": "principal" } } },
+    { "id": "ala-medica-engenharia", "from": "ala-medica", "to": "engenharia", "bidirectional": true },
+    { "id": "engenharia-hangar", "from": "engenharia", "to": "hangar", "bidirectional": true },
+    { "id": "hangar-reator", "from": "hangar", "to": "reator", "bidirectional": true },
+    { "id": "reator-suporte-vida", "from": "reator", "to": "suporte-vida", "bidirectional": true },
+    { "id": "suporte-vida-laboratorio", "from": "suporte-vida", "to": "laboratorio", "bidirectional": true },
+    { "id": "engenharia-quarentena", "from": "engenharia", "to": "quarentena", "bidirectional": true }
+  ]
+}

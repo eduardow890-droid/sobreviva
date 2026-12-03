@@ -1,0 +1,515 @@
+{
+ "id": "hangar",
+ "name": "Hangar e Docas de Carga",
+ "image": "mapa-hangar.png",
+ "atlas": "orion-objetos.json",
+ "tileSize": 32,
+ "cols": 42,
+ "rows": 29,
+ "width": 1344,
+ "height": 928,
+ "pixelScale": 2,
+ "coordinateSystem": "pixels",
+ "collisions": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 1344,
+   "h": 32
+  },
+  {
+   "x": 960,
+   "y": 32,
+   "w": 32,
+   "h": 96
+  },
+  {
+   "x": 1312,
+   "y": 32,
+   "w": 32,
+   "h": 160
+  },
+  {
+   "x": 960,
+   "y": 192,
+   "w": 384,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 32,
+   "w": 32,
+   "h": 704
+  },
+  {
+   "x": 1312,
+   "y": 224,
+   "w": 32,
+   "h": 512
+  },
+  {
+   "x": 704,
+   "y": 736,
+   "w": 640,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 736,
+   "w": 640,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 768,
+   "w": 608,
+   "h": 128
+  },
+  {
+   "x": 736,
+   "y": 768,
+   "w": 608,
+   "h": 128
+  },
+  {
+   "x": 0,
+   "y": 896,
+   "w": 1344,
+   "h": 32
+  }
+ ],
+ "spawn": {
+  "player": {
+   "x": 672,
+   "y": 848
+  }
+ },
+ "objects": [
+  {
+   "id": "hangar-container-0",
+   "sprite": "container",
+   "x": 64,
+   "y": 64,
+   "w": 96,
+   "h": 64,
+   "cell": [
+    2,
+    2
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 5
+  },
+  {
+   "id": "hangar-container-1",
+   "sprite": "container",
+   "x": 192,
+   "y": 64,
+   "w": 96,
+   "h": 64,
+   "cell": [
+    6,
+    2
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 5
+  },
+  {
+   "id": "hangar-container-2",
+   "sprite": "container",
+   "x": 320,
+   "y": 64,
+   "w": 96,
+   "h": 64,
+   "cell": [
+    10,
+    2
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 5
+  },
+  {
+   "id": "hangar-nave-shuttle-3",
+   "sprite": "nave-shuttle",
+   "x": 512,
+   "y": 224,
+   "w": 288,
+   "h": 192,
+   "cell": [
+    16,
+    7
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "hangar-cons-4-4",
+   "sprite": "cons-4",
+   "x": 1024,
+   "y": 32,
+   "w": 128,
+   "h": 64,
+   "cell": [
+    32,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "hangar-cons-4-5",
+   "sprite": "cons-4",
+   "x": 1152,
+   "y": 32,
+   "w": 128,
+   "h": 64,
+   "cell": [
+    36,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "hangar-cadeira-6",
+   "sprite": "cadeira",
+   "x": 1056,
+   "y": 96,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    33,
+    3
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "hangar-cadeira-7",
+   "sprite": "cadeira",
+   "x": 1184,
+   "y": 96,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    37,
+    3
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "hangar-locker-8",
+   "sprite": "locker",
+   "x": 1280,
+   "y": 128,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    40,
+    4
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open"
+  },
+  {
+   "id": "hangar-caixa-grande-9",
+   "sprite": "caixa-grande",
+   "x": 64,
+   "y": 480,
+   "w": 64,
+   "h": 64,
+   "cell": [
+    2,
+    15
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 3
+  },
+  {
+   "id": "hangar-caixa-grande-10",
+   "sprite": "caixa-grande",
+   "x": 128,
+   "y": 480,
+   "w": 64,
+   "h": 64,
+   "cell": [
+    4,
+    15
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 3
+  },
+  {
+   "id": "hangar-caixa-grande-11",
+   "sprite": "caixa-grande",
+   "x": 64,
+   "y": 544,
+   "w": 64,
+   "h": 64,
+   "cell": [
+    2,
+    17
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 3
+  },
+  {
+   "id": "hangar-caixa-12",
+   "sprite": "caixa",
+   "x": 992,
+   "y": 416,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    31,
+    13
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "hangar-caixa-13",
+   "sprite": "caixa",
+   "x": 1024,
+   "y": 416,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    32,
+    13
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "hangar-caixa-14",
+   "sprite": "caixa",
+   "x": 992,
+   "y": 448,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    31,
+    14
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "hangar-estante-15",
+   "sprite": "estante",
+   "x": 1184,
+   "y": 352,
+   "w": 64,
+   "h": 32,
+   "cell": [
+    37,
+    11
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open"
+  },
+  {
+   "id": "hangar-terminal-16",
+   "sprite": "terminal",
+   "x": 1088,
+   "y": 288,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    34,
+    9
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "hangar-coluna-17",
+   "sprite": "coluna",
+   "x": 224,
+   "y": 352,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    7,
+    11
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "hangar-coluna-18",
+   "sprite": "coluna",
+   "x": 416,
+   "y": 352,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    13,
+    11
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "hangar-coluna-19",
+   "sprite": "coluna",
+   "x": 928,
+   "y": 352,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    29,
+    11
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "hangar-coluna-20",
+   "sprite": "coluna",
+   "x": 1120,
+   "y": 352,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    35,
+    11
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "hangar-coluna-21",
+   "sprite": "coluna",
+   "x": 224,
+   "y": 608,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    7,
+    19
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "hangar-coluna-22",
+   "sprite": "coluna",
+   "x": 1120,
+   "y": 608,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    35,
+    19
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "hangar-porta",
+   "sprite": "porta-fechada",
+   "x": 640,
+   "y": 736,
+   "w": 64,
+   "h": 32,
+   "cell": [
+    20,
+    23
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "door",
+   "spriteOpen": "porta-aberta",
+   "type": "door",
+   "state": "closed",
+   "locked": false,
+   "door": { "kind": "power", "minimumPower": "auxiliar" }
+  },
+  {
+   "id": "hangar-porta-btn-fora",
+   "sprite": "botao-vermelho",
+   "x": 608,
+   "y": 736,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    19,
+    23
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "button",
+   "spriteOn": "botao-verde",
+   "type": "button",
+   "target": "hangar-porta",
+   "side": "corredor"
+  },
+  {
+   "id": "hangar-porta-btn-dentro",
+   "sprite": "botao-vermelho",
+   "x": 704,
+   "y": 736,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    22,
+    23
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "button",
+   "spriteOn": "botao-verde",
+   "type": "button",
+   "target": "hangar-porta",
+   "side": "sala"
+  }
+ ],
+ "barricadeZones": [
+  {
+   "id": "hangar-porta-barricada",
+   "door": "hangar-porta",
+   "x": 640,
+   "y": 672,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "id": "conector-corredor",
+   "type": "connector",
+   "x": 608,
+   "y": 896,
+   "w": 128,
+   "h": 32
+  }
+ ]
+}

@@ -1,0 +1,570 @@
+{
+ "image": "orion-objetos.png",
+ "width": 800,
+ "height": 800,
+ "tileSize": 32,
+ "items": {
+  "nucleo-reator": {
+   "x": 2,
+   "y": 2,
+   "w": 192,
+   "h": 192,
+   "cells": [
+    6,
+    6
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  "nave-shuttle": {
+   "x": 198,
+   "y": 2,
+   "w": 288,
+   "h": 192,
+   "cells": [
+    9,
+    6
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  "cama": {
+   "x": 490,
+   "y": 2,
+   "w": 64,
+   "h": 96,
+   "cells": [
+    2,
+    3
+   ],
+   "solid": true,
+   "movable": false
+  },
+  "holo": {
+   "x": 558,
+   "y": 2,
+   "w": 128,
+   "h": 96,
+   "cells": [
+    4,
+    3
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  "tanque-grande": {
+   "x": 690,
+   "y": 2,
+   "w": 64,
+   "h": 96,
+   "cells": [
+    2,
+    3
+   ],
+   "solid": true,
+   "movable": false
+  },
+  "camara-quarentena": {
+   "x": 2,
+   "y": 198,
+   "w": 64,
+   "h": 96,
+   "cells": [
+    2,
+    3
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  "antena": {
+   "x": 70,
+   "y": 198,
+   "w": 96,
+   "h": 96,
+   "cells": [
+    3,
+    3
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  "telescopio": {
+   "x": 170,
+   "y": 198,
+   "w": 64,
+   "h": 96,
+   "cells": [
+    2,
+    3
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  "locker": {
+   "x": 238,
+   "y": 198,
+   "w": 32,
+   "h": 64,
+   "cells": [
+    1,
+    2
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open"
+  },
+  "armario-medico": {
+   "x": 274,
+   "y": 198,
+   "w": 32,
+   "h": 64,
+   "cells": [
+    1,
+    2
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open"
+  },
+  "geladeira": {
+   "x": 310,
+   "y": 198,
+   "w": 32,
+   "h": 64,
+   "cells": [
+    1,
+    2
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open"
+  },
+  "mesa": {
+   "x": 346,
+   "y": 198,
+   "w": 96,
+   "h": 64,
+   "cells": [
+    3,
+    2
+   ],
+   "solid": true,
+   "movable": false
+  },
+  "mesa-jogo": {
+   "x": 446,
+   "y": 198,
+   "w": 64,
+   "h": 64,
+   "cells": [
+    2,
+    2
+   ],
+   "solid": true,
+   "movable": false
+  },
+  "maca": {
+   "x": 514,
+   "y": 198,
+   "w": 32,
+   "h": 64,
+   "cells": [
+    1,
+    2
+   ],
+   "solid": true,
+   "movable": false
+  },
+  "cons-4": {
+   "x": 550,
+   "y": 198,
+   "w": 128,
+   "h": 64,
+   "cells": [
+    4,
+    2
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  "cons-6": {
+   "x": 2,
+   "y": 298,
+   "w": 192,
+   "h": 64,
+   "cells": [
+    6,
+    2
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  "tanque-lab": {
+   "x": 198,
+   "y": 298,
+   "w": 32,
+   "h": 64,
+   "cells": [
+    1,
+    2
+   ],
+   "solid": true,
+   "movable": false
+  },
+  "tanque-o2": {
+   "x": 234,
+   "y": 298,
+   "w": 32,
+   "h": 64,
+   "cells": [
+    1,
+    2
+   ],
+   "solid": true,
+   "movable": false
+  },
+  "tanque-agua": {
+   "x": 270,
+   "y": 298,
+   "w": 32,
+   "h": 64,
+   "cells": [
+    1,
+    2
+   ],
+   "solid": true,
+   "movable": false
+  },
+  "caixa-grande": {
+   "x": 306,
+   "y": 298,
+   "w": 64,
+   "h": 64,
+   "cells": [
+    2,
+    2
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 3
+  },
+  "container": {
+   "x": 374,
+   "y": 298,
+   "w": 96,
+   "h": 64,
+   "cells": [
+    3,
+    2
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 5
+  },
+  "motor": {
+   "x": 474,
+   "y": 298,
+   "w": 96,
+   "h": 64,
+   "cells": [
+    3,
+    2
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  "bomba": {
+   "x": 574,
+   "y": 298,
+   "w": 64,
+   "h": 64,
+   "cells": [
+    2,
+    2
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  "scanner": {
+   "x": 642,
+   "y": 298,
+   "w": 64,
+   "h": 64,
+   "cells": [
+    2,
+    2
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  "centrifuga": {
+   "x": 710,
+   "y": 298,
+   "w": 64,
+   "h": 64,
+   "cells": [
+    2,
+    2
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  "maquina-snack": {
+   "x": 2,
+   "y": 366,
+   "w": 32,
+   "h": 64,
+   "cells": [
+    1,
+    2
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  "filtro-ar": {
+   "x": 38,
+   "y": 366,
+   "w": 64,
+   "h": 64,
+   "cells": [
+    2,
+    2
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  "estante": {
+   "x": 106,
+   "y": 366,
+   "w": 64,
+   "h": 32,
+   "cells": [
+    2,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open"
+  },
+  "mesa-lab": {
+   "x": 174,
+   "y": 366,
+   "w": 96,
+   "h": 32,
+   "cells": [
+    3,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  "bancada": {
+   "x": 274,
+   "y": 366,
+   "w": 96,
+   "h": 32,
+   "cells": [
+    3,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  "terminal": {
+   "x": 374,
+   "y": 366,
+   "w": 32,
+   "h": 32,
+   "cells": [
+    1,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  "painel": {
+   "x": 410,
+   "y": 366,
+   "w": 64,
+   "h": 32,
+   "cells": [
+    2,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  "caixa": {
+   "x": 478,
+   "y": 366,
+   "w": 32,
+   "h": 32,
+   "cells": [
+    1,
+    1
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  "hidroponia": {
+   "x": 514,
+   "y": 366,
+   "w": 96,
+   "h": 32,
+   "cells": [
+    3,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  "sofa": {
+   "x": 614,
+   "y": 366,
+   "w": 96,
+   "h": 32,
+   "cells": [
+    3,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  "poltrona": {
+   "x": 714,
+   "y": 366,
+   "w": 32,
+   "h": 32,
+   "cells": [
+    1,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  "cafeteira": {
+   "x": 750,
+   "y": 366,
+   "w": 32,
+   "h": 32,
+   "cells": [
+    1,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  "cadeira": {
+   "x": 2,
+   "y": 434,
+   "w": 32,
+   "h": 32,
+   "cells": [
+    1,
+    1
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  "tela": {
+   "x": 38,
+   "y": 434,
+   "w": 128,
+   "h": 32,
+   "cells": [
+    4,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  "coluna": {
+   "x": 170,
+   "y": 434,
+   "w": 32,
+   "h": 32,
+   "cells": [
+    1,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  "porta-fechada": {
+   "x": 206,
+   "y": 434,
+   "w": 64,
+   "h": 32,
+   "cells": [
+    2,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "door",
+   "spriteOpen": "porta-aberta"
+  },
+  "porta-aberta": {
+   "x": 274,
+   "y": 434,
+   "w": 64,
+   "h": 32,
+   "cells": [
+    2,
+    1
+   ],
+   "solid": false,
+   "movable": false
+  },
+  "botao-vermelho": {
+   "x": 342,
+   "y": 434,
+   "w": 32,
+   "h": 32,
+   "cells": [
+    1,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "button",
+   "spriteOn": "botao-verde"
+  },
+  "botao-verde": {
+   "x": 378,
+   "y": 434,
+   "w": 32,
+   "h": 32,
+   "cells": [
+    1,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  }
+ }
+}

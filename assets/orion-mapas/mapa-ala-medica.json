@@ -1,0 +1,519 @@
+{
+ "id": "ala-medica",
+ "name": "Ala M\u00e9dica",
+ "image": "mapa-ala-medica.png",
+ "atlas": "orion-objetos.json",
+ "tileSize": 32,
+ "cols": 30,
+ "rows": 23,
+ "width": 960,
+ "height": 736,
+ "pixelScale": 2,
+ "coordinateSystem": "pixels",
+ "collisions": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 960,
+   "h": 32
+  },
+  {
+   "x": 576,
+   "y": 32,
+   "w": 32,
+   "h": 128
+  },
+  {
+   "x": 384,
+   "y": 32,
+   "w": 32,
+   "h": 160
+  },
+  {
+   "x": 128,
+   "y": 32,
+   "w": 32,
+   "h": 160
+  },
+  {
+   "x": 256,
+   "y": 32,
+   "w": 32,
+   "h": 160
+  },
+  {
+   "x": 512,
+   "y": 32,
+   "w": 32,
+   "h": 160
+  },
+  {
+   "x": 928,
+   "y": 32,
+   "w": 32,
+   "h": 256
+  },
+  {
+   "x": 576,
+   "y": 224,
+   "w": 32,
+   "h": 64
+  },
+  {
+   "x": 576,
+   "y": 288,
+   "w": 384,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 32,
+   "w": 32,
+   "h": 512
+  },
+  {
+   "x": 928,
+   "y": 320,
+   "w": 32,
+   "h": 224
+  },
+  {
+   "x": 512,
+   "y": 544,
+   "w": 448,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 544,
+   "w": 448,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 576,
+   "w": 416,
+   "h": 128
+  },
+  {
+   "x": 544,
+   "y": 576,
+   "w": 416,
+   "h": 128
+  },
+  {
+   "x": 0,
+   "y": 704,
+   "w": 960,
+   "h": 32
+  }
+ ],
+ "spawn": {
+  "player": {
+   "x": 480,
+   "y": 656
+  }
+ },
+ "objects": [
+  {
+   "id": "ala-medica-maca-0",
+   "sprite": "maca",
+   "x": 64,
+   "y": 32,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    2,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "ala-medica-cadeira-1",
+   "sprite": "cadeira",
+   "x": 96,
+   "y": 128,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    3,
+    4
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "ala-medica-maca-2",
+   "sprite": "maca",
+   "x": 192,
+   "y": 32,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    6,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "ala-medica-cadeira-3",
+   "sprite": "cadeira",
+   "x": 224,
+   "y": 128,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    7,
+    4
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "ala-medica-maca-4",
+   "sprite": "maca",
+   "x": 320,
+   "y": 32,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    10,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "ala-medica-cadeira-5",
+   "sprite": "cadeira",
+   "x": 352,
+   "y": 128,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    11,
+    4
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "ala-medica-maca-6",
+   "sprite": "maca",
+   "x": 448,
+   "y": 32,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    14,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "ala-medica-cadeira-7",
+   "sprite": "cadeira",
+   "x": 480,
+   "y": 128,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    15,
+    4
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "ala-medica-maca-8",
+   "sprite": "maca",
+   "x": 704,
+   "y": 96,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    22,
+    3
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "ala-medica-scanner-9",
+   "sprite": "scanner",
+   "x": 640,
+   "y": 64,
+   "w": 64,
+   "h": 64,
+   "cell": [
+    20,
+    2
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "ala-medica-cons-4-10",
+   "sprite": "cons-4",
+   "x": 768,
+   "y": 192,
+   "w": 128,
+   "h": 64,
+   "cell": [
+    24,
+    6
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "ala-medica-armario-medico-11",
+   "sprite": "armario-medico",
+   "x": 864,
+   "y": 32,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    27,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open"
+  },
+  {
+   "id": "ala-medica-armario-medico-12",
+   "sprite": "armario-medico",
+   "x": 896,
+   "y": 32,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    28,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open"
+  },
+  {
+   "id": "ala-medica-terminal-13",
+   "sprite": "terminal",
+   "x": 640,
+   "y": 224,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    20,
+    7
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "ala-medica-maca-14",
+   "sprite": "maca",
+   "x": 96,
+   "y": 352,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    3,
+    11
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "ala-medica-maca-15",
+   "sprite": "maca",
+   "x": 192,
+   "y": 352,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    6,
+    11
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "ala-medica-maca-16",
+   "sprite": "maca",
+   "x": 288,
+   "y": 352,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    9,
+    11
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "ala-medica-geladeira-17",
+   "sprite": "geladeira",
+   "x": 32,
+   "y": 320,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    1,
+    10
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open"
+  },
+  {
+   "id": "ala-medica-bancada-18",
+   "sprite": "bancada",
+   "x": 608,
+   "y": 384,
+   "w": 96,
+   "h": 32,
+   "cell": [
+    19,
+    12
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "ala-medica-bancada-19",
+   "sprite": "bancada",
+   "x": 736,
+   "y": 384,
+   "w": 96,
+   "h": 32,
+   "cell": [
+    23,
+    12
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "ala-medica-estante-20",
+   "sprite": "estante",
+   "x": 800,
+   "y": 480,
+   "w": 64,
+   "h": 32,
+   "cell": [
+    25,
+    15
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open"
+  },
+  {
+   "id": "ala-medica-terminal-21",
+   "sprite": "terminal",
+   "x": 384,
+   "y": 352,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    12,
+    11
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "ala-medica-porta",
+   "sprite": "porta-fechada",
+   "x": 448,
+   "y": 544,
+   "w": 64,
+   "h": 32,
+   "cell": [
+    14,
+    17
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "door",
+   "spriteOpen": "porta-aberta",
+   "type": "door",
+   "state": "closed",
+   "locked": false,
+   "door": { "kind": "power", "minimumPower": "auxiliar" }
+  },
+  {
+   "id": "ala-medica-porta-btn-fora",
+   "sprite": "botao-vermelho",
+   "x": 416,
+   "y": 544,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    13,
+    17
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "button",
+   "spriteOn": "botao-verde",
+   "type": "button",
+   "target": "ala-medica-porta",
+   "side": "corredor"
+  },
+  {
+   "id": "ala-medica-porta-btn-dentro",
+   "sprite": "botao-vermelho",
+   "x": 512,
+   "y": 544,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    16,
+    17
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "button",
+   "spriteOn": "botao-verde",
+   "type": "button",
+   "target": "ala-medica-porta",
+   "side": "sala"
+  }
+ ],
+ "barricadeZones": [
+  {
+   "id": "ala-medica-porta-barricada",
+   "door": "ala-medica-porta",
+   "x": 448,
+   "y": 480,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "id": "conector-corredor",
+   "type": "connector",
+   "x": 416,
+   "y": 704,
+   "w": 128,
+   "h": 32
+  }
+ ]
+}

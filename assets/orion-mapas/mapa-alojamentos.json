@@ -1,0 +1,645 @@
+{
+ "id": "alojamentos",
+ "name": "Alojamentos",
+ "image": "mapa-alojamentos.png",
+ "atlas": "orion-objetos.json",
+ "tileSize": 32,
+ "cols": 32,
+ "rows": 21,
+ "width": 1024,
+ "height": 672,
+ "pixelScale": 2,
+ "coordinateSystem": "pixels",
+ "collisions": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 1024,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 32,
+   "w": 32,
+   "h": 160
+  },
+  {
+   "x": 320,
+   "y": 32,
+   "w": 32,
+   "h": 160
+  },
+  {
+   "x": 960,
+   "y": 32,
+   "w": 64,
+   "h": 160
+  },
+  {
+   "x": 480,
+   "y": 32,
+   "w": 32,
+   "h": 160
+  },
+  {
+   "x": 160,
+   "y": 32,
+   "w": 32,
+   "h": 160
+  },
+  {
+   "x": 800,
+   "y": 32,
+   "w": 32,
+   "h": 160
+  },
+  {
+   "x": 640,
+   "y": 32,
+   "w": 32,
+   "h": 160
+  },
+  {
+   "x": 768,
+   "y": 192,
+   "w": 96,
+   "h": 32
+  },
+  {
+   "x": 448,
+   "y": 192,
+   "w": 96,
+   "h": 32
+  },
+  {
+   "x": 288,
+   "y": 192,
+   "w": 96,
+   "h": 32
+  },
+  {
+   "x": 928,
+   "y": 192,
+   "w": 96,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 192,
+   "w": 64,
+   "h": 32
+  },
+  {
+   "x": 608,
+   "y": 192,
+   "w": 96,
+   "h": 32
+  },
+  {
+   "x": 128,
+   "y": 192,
+   "w": 96,
+   "h": 32
+  },
+  {
+   "x": 0,
+   "y": 224,
+   "w": 32,
+   "h": 256
+  },
+  {
+   "x": 992,
+   "y": 224,
+   "w": 32,
+   "h": 256
+  },
+  {
+   "x": 0,
+   "y": 480,
+   "w": 480,
+   "h": 32
+  },
+  {
+   "x": 544,
+   "y": 480,
+   "w": 480,
+   "h": 32
+  },
+  {
+   "x": 576,
+   "y": 512,
+   "w": 448,
+   "h": 128
+  },
+  {
+   "x": 0,
+   "y": 512,
+   "w": 448,
+   "h": 128
+  },
+  {
+   "x": 0,
+   "y": 640,
+   "w": 1024,
+   "h": 32
+  }
+ ],
+ "spawn": {
+  "player": {
+   "x": 512,
+   "y": 592
+  }
+ },
+ "objects": [
+  {
+   "id": "alojamentos-cama-0",
+   "sprite": "cama",
+   "x": 32,
+   "y": 32,
+   "w": 64,
+   "h": 96,
+   "cell": [
+    1,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "alojamentos-locker-1",
+   "sprite": "locker",
+   "x": 128,
+   "y": 32,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    4,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open",
+   "loot": ["lanterna"]
+  },
+  {
+   "id": "alojamentos-terminal-2",
+   "sprite": "terminal",
+   "x": 96,
+   "y": 128,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    3,
+    4
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "alojamentos-cama-3",
+   "sprite": "cama",
+   "x": 192,
+   "y": 32,
+   "w": 64,
+   "h": 96,
+   "cell": [
+    6,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "alojamentos-locker-4",
+   "sprite": "locker",
+   "x": 288,
+   "y": 32,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    9,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open"
+  },
+  {
+   "id": "alojamentos-terminal-5",
+   "sprite": "terminal",
+   "x": 256,
+   "y": 128,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    8,
+    4
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "alojamentos-cama-6",
+   "sprite": "cama",
+   "x": 352,
+   "y": 32,
+   "w": 64,
+   "h": 96,
+   "cell": [
+    11,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "alojamentos-locker-7",
+   "sprite": "locker",
+   "x": 448,
+   "y": 32,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    14,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open",
+   "loot": ["cartao_nivel_1"]
+  },
+  {
+   "id": "alojamentos-terminal-8",
+   "sprite": "terminal",
+   "x": 416,
+   "y": 128,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    13,
+    4
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "alojamentos-cama-9",
+   "sprite": "cama",
+   "x": 512,
+   "y": 32,
+   "w": 64,
+   "h": 96,
+   "cell": [
+    16,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "alojamentos-locker-10",
+   "sprite": "locker",
+   "x": 608,
+   "y": 32,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    19,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open"
+  },
+  {
+   "id": "alojamentos-terminal-11",
+   "sprite": "terminal",
+   "x": 576,
+   "y": 128,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    18,
+    4
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "alojamentos-cama-12",
+   "sprite": "cama",
+   "x": 672,
+   "y": 32,
+   "w": 64,
+   "h": 96,
+   "cell": [
+    21,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "alojamentos-locker-13",
+   "sprite": "locker",
+   "x": 768,
+   "y": 32,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    24,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open"
+  },
+  {
+   "id": "alojamentos-terminal-14",
+   "sprite": "terminal",
+   "x": 736,
+   "y": 128,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    23,
+    4
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "alojamentos-cama-15",
+   "sprite": "cama",
+   "x": 832,
+   "y": 32,
+   "w": 64,
+   "h": 96,
+   "cell": [
+    26,
+    1
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "alojamentos-locker-16",
+   "sprite": "locker",
+   "x": 928,
+   "y": 32,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    29,
+    1
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "open"
+  },
+  {
+   "id": "alojamentos-terminal-17",
+   "sprite": "terminal",
+   "x": 896,
+   "y": 128,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    28,
+    4
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "alojamentos-mesa-18",
+   "sprite": "mesa",
+   "x": 192,
+   "y": 288,
+   "w": 96,
+   "h": 64,
+   "cell": [
+    6,
+    9
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "alojamentos-mesa-19",
+   "sprite": "mesa",
+   "x": 448,
+   "y": 288,
+   "w": 96,
+   "h": 64,
+   "cell": [
+    14,
+    9
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "alojamentos-mesa-20",
+   "sprite": "mesa",
+   "x": 704,
+   "y": 288,
+   "w": 96,
+   "h": 64,
+   "cell": [
+    22,
+    9
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "alojamentos-maquina-snack-21",
+   "sprite": "maquina-snack",
+   "x": 32,
+   "y": 224,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    1,
+    7
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "alojamentos-maquina-snack-22",
+   "sprite": "maquina-snack",
+   "x": 960,
+   "y": 224,
+   "w": 32,
+   "h": 64,
+   "cell": [
+    30,
+    7
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "use"
+  },
+  {
+   "id": "alojamentos-coluna-23",
+   "sprite": "coluna",
+   "x": 352,
+   "y": 256,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    11,
+    8
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "alojamentos-coluna-24",
+   "sprite": "coluna",
+   "x": 640,
+   "y": 256,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    20,
+    8
+   ],
+   "solid": true,
+   "movable": false
+  },
+  {
+   "id": "alojamentos-caixa-25",
+   "sprite": "caixa",
+   "x": 64,
+   "y": 416,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    2,
+    13
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "alojamentos-cadeira-26",
+   "sprite": "cadeira",
+   "x": 192,
+   "y": 352,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    6,
+    11
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "alojamentos-cadeira-27",
+   "sprite": "cadeira",
+   "x": 256,
+   "y": 352,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    8,
+    11
+   ],
+   "solid": true,
+   "movable": true,
+   "interaction": "push",
+   "weight": 1
+  },
+  {
+   "id": "alojamentos-porta",
+   "sprite": "porta-fechada",
+   "x": 480,
+   "y": 480,
+   "w": 64,
+   "h": 32,
+   "cell": [
+    15,
+    15
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "door",
+   "spriteOpen": "porta-aberta",
+   "type": "door",
+   "state": "closed",
+   "locked": false,
+   "door": { "kind": "button" }
+  },
+  {
+   "id": "alojamentos-porta-btn-fora",
+   "sprite": "botao-vermelho",
+   "x": 448,
+   "y": 512,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    14,
+    16
+   ],
+   "solid": true,
+   "movable": false,
+   "interaction": "button",
+   "spriteOn": "botao-verde",
+   "type": "button",
+   "target": "alojamentos-porta",
+   "side": "corredor"
+  },
+  {
+   "id": "alojamentos-porta-btn-dentro",
+   "sprite": "botao-vermelho",
+   "x": 544,
+   "y": 544,
+   "w": 32,
+   "h": 32,
+   "cell": [
+    17,
+   17
+   ],
+   "solid": false,
+   "movable": false,
+   "interaction": "button",
+   "spriteOn": "botao-verde",
+   "type": "button",
+   "target": "alojamentos-porta",
+   "side": "sala"
+  }
+ ],
+ "barricadeZones": [
+  {
+   "id": "alojamentos-porta-barricada",
+   "door": "alojamentos-porta",
+   "x": 480,
+   "y": 416,
+   "w": 64,
+   "h": 64
+  },
+  {
+   "id": "conector-corredor",
+   "type": "connector",
+   "x": 448,
+   "y": 640,
+   "w": 128,
+   "h": 32
+  }
+ ]
+}

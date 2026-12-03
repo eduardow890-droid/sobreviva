@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Editor — Apartamento</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0d1217; --fg:#d3dce2; --bd:#2b3540; --bt:#18212a; --ac:#e0a458; }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:16px; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui,sans-serif; }
+    h1 { font-size:20px; margin:0 0 4px; } p { margin:0 0 12px; opacity:.8; }
+    .bar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; align-items:center; }
+    button, a { background:var(--bt); color:var(--fg); border:1px solid var(--bd); border-radius:8px; padding:8px 12px; font:inherit; cursor:pointer; text-decoration:none; }
+    button:hover, a:hover { border-color:var(--ac); }
+    .wrap { overflow:auto; border:1px solid var(--bd); background:#080c10; }
+    canvas { display:block; width:min(100%, 1280px); image-rendering:pixelated; margin:auto; }
+    textarea { width:100%; height:180px; margin-top:12px; background:var(--bt); color:var(--fg); border:1px solid var(--bd); font:12px monospace; }
+    #status { opacity:.8; }
+    #selection { color:var(--ac); min-width:220px; }
+  </style>
+</head>
+<body>
+  <h1>Editor de mapa — Apartamento</h1>
+  <p>1264×1264 px · móveis com perspectivas prontas · visão superior ortogonal</p>
+  <div class="bar">
+    <button id="grid">Grade</button><button id="collision">Colisão</button>
+    <button id="rotate-left">↺ Girar</button><button id="rotate-right">↻ Girar</button>
+    <button id="scale-down">− Tamanho</button><button id="scale-up">＋ Tamanho</button>
+    <span id="selection">Nenhum móvel selecionado</span>
+    <button id="png">Gerar PNG</button><button id="json">Gerar JSON</button>
+    <a href="game.html">Testar jogo</a><span id="status">Carregando…</span>
+  </div>
+  <div class="wrap"><canvas id="map" width="1264" height="1264"></canvas></div>
+  <div id="output"></div>
+  <script src="apartment-map.js"></script>
+  <script src="furniture-sprites.js"></script>
+  <script>
+    const canvas = document.querySelector('#map'), ctx = canvas.getContext('2d'), output = document.querySelector('#output');
+    let data, base, furniture, grid = false, collision = false, selected = -1, dragging = false, dragOffset = [0, 0];
+    function buildLayer() {
+      base = document.createElement('canvas'); base.width = data.width; base.height = data.height;
+      const g = base.getContext('2d'); g.imageSmoothingEnabled = false;
+      g.drawImage(data.backgroundImage, 0, 0);
+      const objects = [...(data.objects || [])].sort((a, b) => {
+        const afloor = a.sprite === 'tapete' ? -1 : 0;
+        const bfloor = b.sprite === 'tapete' ? -1 : 0;
+        return afloor - bfloor || (a.y + a.h) - (b.y + b.h);
+      });
+      for (const object of objects) {
+        const sprite = furniture.sprites[object.sprite]; if (!sprite) continue;
+        FurnitureAtlas.draw(g, sprite, object);
+      }
+    }
+    function drawCollision() {
+      for (const c of [...(data.collisions || []), ...(data.objects || []).filter(o => o.solid)]) {
+        ctx.fillStyle = c.sprite ? 'rgba(255,150,50,.22)' : 'rgba(255,70,70,.14)';
+        ctx.fillRect(c.x, c.y, c.w, c.h);
+      }
+    }
+    function drawObjects(target = ctx) {
+      const objects = [...(data.objects || [])].sort((a, b) => {
+        const afloor = a.sprite === 'tapete' ? -1 : 0;
+        const bfloor = b.sprite === 'tapete' ? -1 : 0;
+        return afloor - bfloor || (a.y + a.h) - (b.y + b.h);
+      });
+      for (const object of objects) {
+        const sprite = furniture.sprites[object.sprite]; if (!sprite) continue;
+        FurnitureAtlas.draw(target, sprite, object);
+      }
+    }
+    function mapPoint(event) {
+      const r = canvas.getBoundingClientRect();
+      return [(event.clientX - r.left) * canvas.width / r.width, (event.clientY - r.top) * canvas.height / r.height];
+    }
+    function hitObject(x, y) {
+      for (let i = data.objects.length - 1; i >= 0; i--) {
+        const o = data.objects[i];
+        if (x >= o.x && x <= o.x + o.w && y >= o.y && y <= o.y + o.h) return i;
+      }
+      return -1;
+    }
+    function syncSelection() {
+      const o = data?.objects?.[selected];
+      document.querySelector('#selection').textContent = o
+        ? `${o.id} · escala ${(o.scale || 1).toFixed(2)} · rotação ${Math.round(o.rotation || 0)}°`
+        : 'Nenhum móvel selecionado';
+    }
+    function updateSelected(change) {
+      const o = data?.objects?.[selected]; if (!o) return;
+      change(o); o.scale = Math.max(.25, Math.min(3, o.scale || 1));
+      o.rotation = ((o.rotation || 0) % 360 + 360) % 360;
+      syncSelection(); draw();
+    }
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(data.backgroundImage, 0, 0); drawObjects();
+      if (grid) { const gridSize = data.coordinateSystem === 'pixels' ? 32 : data.tileSize; const mapW = data.coordinateSystem === 'pixels' ? data.width : data.width * data.tileSize; const mapH = data.coordinateSystem === 'pixels' ? data.height : data.height * data.tileSize; ctx.strokeStyle='rgba(255,255,255,.12)'; ctx.beginPath(); for(let x=0;x<=mapW;x+=gridSize){ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,canvas.height)} for(let y=0;y<=mapH;y+=gridSize){ctx.moveTo(0,y+.5);ctx.lineTo(canvas.width,y+.5)} ctx.stroke(); }
+      if (collision) drawCollision();
+      if (selected >= 0 && data.objects[selected]) { const o=data.objects[selected]; ctx.strokeStyle='#e0a458';ctx.lineWidth=3;ctx.strokeRect(o.x,o.y,o.w,o.h);ctx.lineWidth=1; }
+    }
+    canvas.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || !data) return;
+      const [x, y] = mapPoint(event); selected = hitObject(x, y); syncSelection();
+      if (selected >= 0 && data.objects[selected].movable !== false) { const o=data.objects[selected]; dragging=true; dragOffset=[x-o.x,y-o.y]; canvas.setPointerCapture(event.pointerId); }
+      draw();
+    });
+    canvas.addEventListener('pointermove', event => {
+      if (!dragging || selected < 0) return;
+      const [x, y] = mapPoint(event), o=data.objects[selected];
+      o.x = Math.round(x-dragOffset[0]); o.y = Math.round(y-dragOffset[1]); syncSelection(); draw();
+    });
+    canvas.addEventListener('pointerup', event => { if (dragging) { dragging=false; canvas.releasePointerCapture?.(event.pointerId); } });
+    canvas.addEventListener('pointercancel', () => { dragging=false; });
+    canvas.addEventListener('wheel', event => { if (selected < 0) return; event.preventDefault(); updateSelected(o => { o.scale = (o.scale || 1) + (event.deltaY < 0 ? .05 : -.05); }); }, { passive:false });
+    document.addEventListener('keydown', event => {
+      if (selected < 0) return;
+      if (event.key.toLowerCase() === 'r') { event.preventDefault(); updateSelected(o => { o.rotation = (o.rotation || 0) + (event.shiftKey ? -15 : 15); }); }
+      if (event.key === '+' || event.key === '=') updateSelected(o => { o.scale = (o.scale || 1) + .05; });
+      if (event.key === '-' || event.key === '_') updateSelected(o => { o.scale = (o.scale || 1) - .05; });
+    });
+    fetch('assets/apartamento-vazio.json').then(r => r.json()).then(async j => {
+      const [backgroundImage, atlas] = await Promise.all([
+        new Promise((resolve, reject) => { const i = new Image(); i.onload=()=>resolve(i); i.onerror=reject; i.src=`assets/${j.background || j.image || 'apartVazio.png'}`; }),
+        FurnitureAtlas.load('assets/moveis-novo.json')
+      ]);
+      data=j; data.backgroundImage=backgroundImage; furniture=atlas; buildLayer(); canvas.width=base.width; canvas.height=base.height; draw(); document.querySelector('#status').textContent='Mapa com móveis carregado';
+    }).catch(error => { document.querySelector('#status').textContent=`Erro: ${error.message}`; console.error(error); });
+    document.querySelector('#grid').onclick=()=>{grid=!grid;draw()};
+    document.querySelector('#collision').onclick=()=>{collision=!collision;draw()};
+    document.querySelector('#png').onclick=()=>{buildLayer();const a=document.createElement('a');a.download='apartamento.png';a.href=base.toDataURL('image/png');a.click()};
+    document.querySelector('#json').onclick=()=>{output.innerHTML='<textarea readonly></textarea>';const t=output.querySelector('textarea');const exportData={...data};delete exportData.backgroundImage;t.value=JSON.stringify(exportData,null,2);t.select()};
+    document.querySelector('#rotate-left').onclick=()=>updateSelected(o=>{o.rotation=(o.rotation||0)-15});
+    document.querySelector('#rotate-right').onclick=()=>updateSelected(o=>{o.rotation=(o.rotation||0)+15});
+    document.querySelector('#scale-down').onclick=()=>updateSelected(o=>{o.scale=(o.scale||1)-.05});
+    document.querySelector('#scale-up').onclick=()=>updateSelected(o=>{o.scale=(o.scale||1)+.05});
+  </script>
+</body>
+</html>
