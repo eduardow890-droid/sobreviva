@@ -4,9 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DATA_FILES, PATHS } from '../../src/shared/paths.mjs';
-import { gamepadAt } from '../../orion-controls.mjs';
-import { connectedDestinations, reachableRooms } from '../../orion-navigation.mjs';
-import { createSaveSnapshot, migrateSave, restoreRoomWorld, snapshotRoomWorld } from '../../orion-save.mjs';
+import { gamepadAt } from '../../src/shared/orion-controls.mjs';
+import { connectedDestinations, reachableRooms } from '../../src/shared/orion-navigation.mjs';
+import { createSaveSnapshot, migrateSave, restoreRoomWorld, snapshotRoomWorld } from '../../src/shared/orion-save.mjs';
 import { validateNavigation } from '../../tools/validate-navigation.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');

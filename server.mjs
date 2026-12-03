@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { PLAYER_COLLISION_RADIUS } from './orion-simulation.mjs';
+import { PLAYER_COLLISION_RADIUS } from './src/shared/orion-simulation.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const map = JSON.parse(fs.readFileSync(path.join(root, 'assets/orion-mapas/mapa-alojamentos.json')));

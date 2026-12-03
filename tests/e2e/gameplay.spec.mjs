@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { PATHS } from '../../src/shared/paths.mjs';
-import { circleOverlapsRect, distanceToRect } from '../../orion-simulation.mjs';
+import { circleOverlapsRect, distanceToRect } from '../../src/shared/orion-simulation.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const publicRoot = path.resolve(root, PATHS.public);

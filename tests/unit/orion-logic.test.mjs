@@ -4,12 +4,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DATA_FILES, PATHS } from '../../src/shared/paths.mjs';
-import { EventRunner } from '../../event-runner.js';
+import { EventRunner } from '../../src/shared/event-runner.mjs';
 import {
   applyDamage, circleOverlapsRect, distanceToRect, PLAYER_COLLISION_RADIUS,
   pushSpeed, relocateActor, targetsInFront,
-} from '../../orion-simulation.mjs';
-import { gamepadAt, gamepadCommand, keyboardCommand, mergeCommands } from '../../orion-controls.mjs';
+} from '../../src/shared/orion-simulation.mjs';
+import { gamepadAt, gamepadCommand, keyboardCommand, mergeCommands } from '../../src/shared/orion-controls.mjs';
 import { validateEvents } from '../../tools/validate-events.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');

@@ -4,18 +4,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DATA_FILES, PATHS } from '../../src/shared/paths.mjs';
-import { EventRunner } from '../../event-runner.js';
+import { EventRunner } from '../../src/shared/event-runner.mjs';
 import {
   addInventoryItem, advanceManualDoor, checkDoorAccess, createNoise, createPowerGrid,
   hasRequiredPower, powerState, readTerminal,
   removeInventoryItem, sectorForMap, setPowerState, transferInventoryItem,
   transferKeyItem, useInventoryItem,
-} from '../../orion-systems.mjs';
+} from '../../src/shared/orion-systems.mjs';
 import { validateSystems } from '../../tools/validate-systems.mjs';
 import {
   createFlashlightState, flashlightRadius, flashlightSees, toggleFlashlight,
   updateFlashlight,
-} from '../../orion-flashlight.mjs';
+} from '../../src/shared/orion-flashlight.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const readJson = filename => JSON.parse(fs.readFileSync(path.join(root, filename), 'utf8'));

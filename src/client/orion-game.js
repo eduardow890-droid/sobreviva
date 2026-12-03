@@ -1,33 +1,33 @@
-import { gamepadAt, gamepadCommand, keyboardCommand, mergeCommands } from './orion-controls.mjs';
+import { gamepadAt, gamepadCommand, keyboardCommand, mergeCommands } from '../shared/orion-controls.mjs';
 import {
   applyDamage, circleOverlapsRect, distanceToRect, PLAYER_COLLISION_RADIUS,
   pushSpeed, relocateActor, targetsInFront,
-} from './orion-simulation.mjs';
+} from '../shared/orion-simulation.mjs';
 import {
   addInventoryItem, advanceManualDoor, checkDoorAccess, createNoise, createPowerGrid,
   hasRequiredPower, powerState, readTerminal,
   removeInventoryItem, sectorForMap, setPowerState,
   transferInventoryItem, transferKeyItem, useInventoryItem,
-} from './orion-systems.mjs';
+} from '../shared/orion-systems.mjs';
 import {
   createFlashlightState, flashlightRadius, flashlightSees, toggleFlashlight,
   updateFlashlight,
-} from './orion-flashlight.mjs';
+} from '../shared/orion-flashlight.mjs';
 import {
   connectedDestinations, evaluateRouteRequirements,
-} from './orion-navigation.mjs';
+} from '../shared/orion-navigation.mjs';
 import {
   createSaveSnapshot, migrateSave, restoreRoomWorld, snapshotRoomWorld,
-} from './orion-save.mjs';
+} from '../shared/orion-save.mjs';
 import {
   DATA_FILES, SPRITE_FILES, dataUrl, mapDataUrl, mapImageUrl, spriteUrl,
-} from './src/shared/paths.mjs';
-import { EventRunner } from './event-runner.js';
-import { LightingSystem } from './lighting.js';
-import { AudioBus } from './audio-bus.js';
-import { FurnitureAtlas } from './furniture-sprites.js';
-import { CompanionSystem } from './companion.js';
-import { OrionNetwork } from './network-client.js';
+} from '../shared/paths.mjs';
+import { EventRunner } from '../shared/event-runner.mjs';
+import { CompanionSystem } from '../shared/companion.mjs';
+import { LightingSystem } from './lighting.mjs';
+import { AudioBus } from './audio-bus.mjs';
+import { FurnitureAtlas } from './furniture-sprites.mjs';
+import { OrionNetwork } from './network-client.mjs';
 
 (() => {
   'use strict';

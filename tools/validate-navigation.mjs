@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { reachableRooms } from '../orion-navigation.mjs';
+import { reachableRooms } from '../src/shared/orion-navigation.mjs';
 import { DATA_FILES, PATHS } from '../src/shared/paths.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
