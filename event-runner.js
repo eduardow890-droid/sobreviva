@@ -1,12 +1,10 @@
-(() => {
-  'use strict';
-
-  class EventRunner {
+export class EventRunner {
     constructor(definition, context, options = {}) {
       this.events = definition.events || [];
       this.context = context;
       this.flags = { ...(options.flags || {}) };
       this.storageKey = options.storageKey || 'sobreviva.orion.flags';
+      this.storage = options.storage;
       this.queue = null;
       this.current = null;
       this.wait = 0;
@@ -18,11 +16,13 @@
     }
 
     loadFlags() {
-      try { Object.assign(this.flags, JSON.parse(localStorage.getItem(this.storageKey) || '{}')); } catch (_) { /* storage indisponível */ }
+      if (!this.storage) return;
+      try { Object.assign(this.flags, JSON.parse(this.storage.getItem(this.storageKey) || '{}')); } catch (_) { /* storage indisponível */ }
     }
 
     saveFlags() {
-      try { localStorage.setItem(this.storageKey, JSON.stringify(this.flags)); } catch (_) { /* modo privado */ }
+      if (!this.storage) return;
+      try { this.storage.setItem(this.storageKey, JSON.stringify(this.flags)); } catch (_) { /* modo privado */ }
     }
 
     hasFlag(name, expected = true) { return this.flags[name] === expected; }
@@ -138,7 +138,4 @@
         default: c.log?.(`Evento desconhecido: ${step.type}`);
       }
     }
-  }
-
-  window.EventRunner = EventRunner;
-})();
+}

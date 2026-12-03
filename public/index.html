@@ -80,14 +80,8 @@
       <span id="status">Carregando…</span>
     </footer>
   </main>
-  <script src="furniture-sprites.js"></script>
-  <script src="event-runner.js"></script>
-  <script src="lighting.js"></script>
-  <script src="audio-bus.js"></script>
-  <script src="companion.js"></script>
-  <script src="network-client.js"></script>
-  <script type="module" src="orion-game.js"></script>
-  <script>
+  <script type="module" src="../orion-game.js"></script>
+  <script type="module">
     const localHost = ['localhost', '127.0.0.1', '::1'].includes(location.hostname)
       || location.hostname.endsWith('.localhost');
     if ('serviceWorker' in navigator) {

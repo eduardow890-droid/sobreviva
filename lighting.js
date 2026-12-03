@@ -1,7 +1,4 @@
-(() => {
-  'use strict';
-
-  class LightingSystem {
+export class LightingSystem {
     constructor(width, height) {
       this.canvas = document.createElement('canvas');
       this.canvas.width = width; this.canvas.height = height;
@@ -49,7 +46,4 @@
       }
       target.drawImage(this.canvas, 0, 0);
     }
-  }
-
-  window.LightingSystem = LightingSystem;
-})();
+}

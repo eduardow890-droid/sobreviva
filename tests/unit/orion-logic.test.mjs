@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { DATA_FILES, PATHS } from '../../src/shared/paths.mjs';
+import { EventRunner } from '../../event-runner.js';
 import {
   applyDamage, circleOverlapsRect, distanceToRect, PLAYER_COLLISION_RADIUS,
   pushSpeed, relocateActor, targetsInFront,
@@ -125,14 +125,8 @@ test('event validator rejects unknown types and broken room references', () => {
 });
 
 test('PA locks control automatically and skipping releases the last PA lock', () => {
-  const source = fs.readFileSync(path.join(root, 'event-runner.js'), 'utf8');
-  const scope = {
-    window: {},
-    localStorage: { getItem: () => null, setItem: () => {} },
-  };
-  vm.runInNewContext(source, scope);
   let locked = false;
-  const runner = new scope.window.EventRunner({
+  const runner = new EventRunner({
     events: [{ id: 'pa-test', steps: [
       { type: 'pa', text: 'Aviso 1', duration: 10 },
       { type: 'pa', text: 'Aviso 2', duration: 10 },
@@ -144,7 +138,7 @@ test('PA locks control automatically and skipping releases the last PA lock', ()
     dialog: { show: () => {} },
     objective: { set: () => {} },
     allowSkip: () => true,
-  });
+  }, { storage: { getItem: () => null, setItem: () => {} } });
   runner.start(runner.events[0]);
   runner.update(0);
   assert.equal(locked, true);

@@ -1,8 +1,9 @@
-(() => {
-  'use strict';
-  class AudioBus {
-    constructor() { this.ctx = null; this.volume = .55; this.alarmNodes = []; this.ventilationNodes = []; }
-    ensure() { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (this.ctx.state === 'suspended') this.ctx.resume(); }
+export class AudioBus {
+    constructor(AudioContextImpl = globalThis.AudioContext || globalThis.webkitAudioContext) {
+      this.AudioContextImpl = AudioContextImpl;
+      this.ctx = null; this.volume = .55; this.alarmNodes = []; this.ventilationNodes = [];
+    }
+    ensure() { if (!this.ctx) this.ctx = new this.AudioContextImpl(); if (this.ctx.state === 'suspended') this.ctx.resume(); }
     play(name) {
       try {
         this.ensure();
@@ -67,6 +68,4 @@
       }
       this.ventilationNodes[1].gain.setTargetAtTime(amount * 0.018 * this.volume, this.ctx.currentTime, 0.4);
     }
-  }
-  window.AudioBus = AudioBus;
-})();
+}

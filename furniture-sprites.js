@@ -1,5 +1,5 @@
 /* Carrega o atlas moveis.png e transforma o fundo branco em transparência. */
-window.FurnitureAtlas = {
+export const FurnitureAtlas = {
   async load(metaUrl = 'assets/moveis.json') {
     const meta = await fetch(metaUrl).then(response => {
       if (!response.ok) throw new Error(`Não foi possível carregar ${metaUrl}`);

@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { DATA_FILES, PATHS } from '../../src/shared/paths.mjs';
+import { EventRunner } from '../../event-runner.js';
 import {
   addInventoryItem, advanceManualDoor, checkDoorAccess, createNoise, createPowerGrid,
   hasRequiredPower, powerState, readTerminal,
@@ -208,15 +208,9 @@ test('all map, power, loot, door and terminal data references validate', () => {
 });
 
 test('event runner dispatches noise/light triggers and applies power/flashlight steps', () => {
-  const source = fs.readFileSync(path.join(root, 'event-runner.js'), 'utf8');
-  const scope = {
-    window: {},
-    localStorage: { getItem: () => null, setItem: () => {} },
-  };
-  vm.runInNewContext(source, scope);
   const calls = [];
   let instability = 0;
-  const runner = new scope.window.EventRunner({
+  const runner = new EventRunner({
     events: [
       { id: 'run-noise', trigger: { type: 'ruido', source: 'run', room: 'alojamentos' }, steps: [
         { type: 'power', sector: 'habitacao', state: 'off' },
@@ -228,7 +222,7 @@ test('event runner dispatches noise/light triggers and applies power/flashlight 
     power: { set: (...args) => calls.push(args) },
     flashlight: { set: step => { instability = step.instability; calls.push(step); } },
     flags: { changed: (...args) => calls.push(args) },
-  });
+  }, { storage: { getItem: () => null, setItem: () => {} } });
   runner.noise({ source: 'run', room: 'alojamentos', radius: 72 });
   runner.update(0);
   assert.deepEqual(calls[0], ['habitacao', 'off']);

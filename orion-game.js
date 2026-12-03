@@ -22,6 +22,12 @@ import {
 import {
   DATA_FILES, SPRITE_FILES, dataUrl, mapDataUrl, mapImageUrl, spriteUrl,
 } from './src/shared/paths.mjs';
+import { EventRunner } from './event-runner.js';
+import { LightingSystem } from './lighting.js';
+import { AudioBus } from './audio-bus.js';
+import { FurnitureAtlas } from './furniture-sprites.js';
+import { CompanionSystem } from './companion.js';
+import { OrionNetwork } from './network-client.js';
 
 (() => {
   'use strict';
@@ -957,7 +963,7 @@ import {
     if (keyHud) keyHud.textContent = `Itens-chave J1: ${keyNames(state.player)}${state.player2 && !onlineMode ? ` · J2: ${keyNames(state.player2)}` : ''}`;
   }
 
-  const audio = new AudioBus();
+  const audio = new AudioBus(window.AudioContext || window.webkitAudioContext);
   const lighting = new LightingSystem(1024, 800);
   const companion = new CompanionSystem();
   const sheets = {};
@@ -977,7 +983,7 @@ import {
       companion: { command: step => companion.command(step) },
       flags: { changed: (name) => { if (name === 'chapter1Complete') network?.storyComplete(); } }, allowSkip: () => true,
       log: console.warn,
-    }, { storageKey: 'sobreviva.orion.flags' });
+    }, { storageKey: 'sobreviva.orion.flags', storage: window.localStorage });
     if (!localTwo) companion.create(state.player);
     if (onlineMode) {
       // O estado da história online pertence à sala, não ao localStorage de cada navegador.
@@ -1153,9 +1159,6 @@ import {
       }
       if (onlineMode) {
         state.gameActive = true;
-        if (window.OrionNetwork) {
-          // A sala e os comandos online continuam sob autoridade do servidor.
-        }
       } else if (state.saveReadFailed) {
         startPanel.hidden = false;
         document.querySelector('#continue-game').hidden = true;
@@ -1166,7 +1169,7 @@ import {
       }
     }
     document.querySelector('#skip-prologue').disabled = false;
-    if (onlineMode && window.OrionNetwork) {
+    if (onlineMode) {
       network = new OrionNetwork(params.get('ws') || `ws://${location.hostname || 'localhost'}:8080`, {
         status: text => { status.textContent = `Online: ${text}`; },
         message: message => {
