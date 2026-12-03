@@ -6,9 +6,11 @@
     "dev": "node src/server/index.mjs",
     "server": "node src/server/index.mjs",
     "test": "node --test",
+    "test:e2e": "playwright test tests/e2e",
     "validate:events": "node tools/validate-events.mjs",
     "validate:systems": "node tools/validate-systems.mjs",
     "validate:nave": "node tools/validate-navigation.mjs",
+    "validate:apartment": "node tools/validate-apartment.mjs",
     "test:gameplay": "playwright test tests/e2e/gameplay.spec.mjs"
   },
   "dependencies": {
