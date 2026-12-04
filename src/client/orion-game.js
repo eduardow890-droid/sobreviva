@@ -1,6 +1,6 @@
 import { gamepadAt, gamepadCommand, keyboardCommand, mergeCommands } from '../shared/orion-controls.mjs';
 import {
-  applyDamage, circleOverlapsRect, distanceToRect, PLAYER_COLLISION_RADIUS,
+  allPlayersDowned, applyDamage, circleOverlapsRect, distanceToRect, PLAYER_COLLISION_RADIUS,
   pushSpeed, relocateActor, targetsInFront,
 } from '../shared/orion-simulation.mjs';
 import {
@@ -216,39 +216,125 @@ import { OrionNetwork } from './network-client.mjs';
     Object.defineProperty(window, '__SOBREVIVA_DEBUG__', {
       configurable: false,
       enumerable: false,
-      get: () => freezeSnapshot(JSON.parse(JSON.stringify({
-        room: state.room,
-        players: [state.player, state.player2].filter(Boolean).map(actor => ({
-          id: actor.id, x: actor.x, y: actor.y, health: actor.health, downed: !!actor.downed,
-          inventory: actor.inventory, keyItems: actor.keyItems, flashlight: actor.flashlight,
-        })),
-        inventory: {
-          player1: state.player?.inventory || [],
-          player2: state.player2?.inventory || [],
-          keyItems1: state.player?.keyItems || [],
-          keyItems2: state.player2?.keyItems || [],
-        },
-        light: [state.player, state.player2].filter(Boolean).map(actor => actor.flashlight),
-        power: state.power?.states || {},
-        objective: state.objective || '',
-        flags: runner?.flags || {},
-        world: state.world,
-        map: state.map ? {
-          width: state.map.width, height: state.map.height,
-          collisions: state.map.collisions || [], objects: state.map.objects || [],
-        } : null,
-        transition: {
-          armed: state.connectorArmed,
-          open: !shipMapPanel.hidden,
-          gameOver: state.gameOver,
-          connector: state.transit
-            ? {
-              x: state.transit.entry.x - 48, y: state.transit.entry.y - 32, w: 96, h: 64,
-            }
-            : state.navigation?.rooms[state.room]?.connector || null,
-        },
-      }))),
+      get: () => {
+        const snapshot = JSON.parse(JSON.stringify({
+          room: state.room,
+          players: [state.player, state.player2].filter(Boolean).map(actor => ({
+            id: actor.id, x: actor.x, y: actor.y, health: actor.health, downed: !!actor.downed,
+            stunTime: actor.stunTime || 0, interactLatch: !!actor.interactLatch,
+            pushBlocked: !!actor.pushBlocked,
+            inventory: actor.inventory, keyItems: actor.keyItems, flashlight: actor.flashlight,
+          })),
+          inventory: {
+            player1: state.player?.inventory || [],
+            player2: state.player2?.inventory || [],
+            keyItems1: state.player?.keyItems || [],
+            keyItems2: state.player2?.keyItems || [],
+          },
+          light: [state.player, state.player2].filter(Boolean).map(actor => actor.flashlight),
+          power: state.power?.states || {},
+          objective: state.objective || '',
+          dialog: dialog.textContent,
+          flags: runner?.flags || {},
+          world: state.world,
+          map: state.map ? {
+            width: state.map.width, height: state.map.height,
+            collisions: state.map.collisions || [], objects: state.map.objects || [],
+          } : null,
+          transition: {
+            armed: state.connectorArmed,
+            open: !shipMapPanel.hidden,
+            gameOver: state.gameOver,
+            transitioning: state.transitioning,
+            connector: state.transit
+              ? {
+                x: state.transit.entry.x - 48, y: state.transit.entry.y - 32, w: 96, h: 64,
+              }
+              : state.navigation?.rooms[state.room]?.connector || null,
+          },
+          controls: {
+            gameActive: state.gameActive,
+            gameOver: state.gameOver,
+            inputLocked: state.inputLocked,
+            uiLocked: state.uiLocked,
+          },
+          panels: {
+            inventory: !inventoryPanel.hidden,
+            terminal: !terminalPanel.hidden,
+            code: !codePanel.hidden,
+            start: !startPanel.hidden,
+            shipMap: !shipMapPanel.hidden,
+            gameOver: !gameOverPanel.hidden,
+          },
+        }));
+        Object.defineProperty(snapshot, 'teleportToObject', {
+          enumerable: false,
+          value: (objectId, playerId = 'player1') => teleportPlayerToObject(objectId, playerId),
+        });
+        Object.defineProperty(snapshot, 'skipPrologue', {
+          enumerable: false,
+          value: () => skipPrologueDebug(),
+        });
+        return freezeSnapshot(snapshot);
+      },
     });
+  }
+
+  function teleportPlayerToObject(objectId, playerId = 'player1') {
+    if (params.get('debug') !== '1') return { ok: false, reason: 'debug-disabled' };
+    const actor = [state.player, state.player2].find(player => player?.id === playerId);
+    const object = state.map?.objects?.find(item => item.id === objectId);
+    if (!actor || !object || !object.interaction) return { ok: false, reason: 'target-not-found' };
+    const candidates = [];
+    for (let dy = -64; dy <= 64; dy += 8) {
+      for (let dx = -64; dx <= 64; dx += 8) {
+        const point = {
+          x: object.x + object.w / 2 + dx,
+          y: object.y + object.h / 2 + dy,
+        };
+        if (distanceToRect(point.x, point.y, object) > 48 || blocked(point.x, point.y, actor.radius)) continue;
+        const nearest = state.map.objects
+          .filter(item => item.interaction)
+          .reduce((best, item) => {
+            const distance = distanceToRect(point.x, point.y, item);
+            return !best || distance < best.distance ? { id: item.id, distance } : best;
+          }, null);
+        if (nearest?.id === object.id) candidates.push(point);
+      }
+    }
+    candidates.sort((a, b) => distance(a, actor) - distance(b, actor));
+    const position = candidates[0];
+    if (!position) return { ok: false, reason: 'no-free-interaction-position' };
+    actor.x = position.x;
+    actor.y = position.y;
+    actor.moving = false;
+    actor.pushing = null;
+    actor.manualDoor = null;
+    actor.interactLatch = false;
+    actor.pushBlocked = false;
+    return { ok: true, position: { x: actor.x, y: actor.y } };
+  }
+
+  function skipPrologueDebug() {
+    if (params.get('debug') !== '1' || !runner) return { ok: false, reason: 'debug-disabled' };
+    runner.queue = null;
+    runner.current = 0;
+    runner.wait = 0;
+    runner.stepStarted = false;
+    runner.skipRequested = false;
+    runner.paOwnsLock = false;
+    runner.flags.introDone = true;
+    runner.flags['event:prologue-start'] = true;
+    runner.saveFlags();
+    state.inputLocked = false;
+    state.objective = 'Encontre uma lanterna';
+    state.objectiveRoom = state.room;
+    objective.textContent = state.objective;
+    audio.setAlarm(false);
+    audio.setVentilation(0);
+    syncUiLock();
+    persistGame();
+    return { ok: true };
   }
 
   function collectPartyKeys() {
@@ -337,7 +423,7 @@ import { OrionNetwork } from './network-client.mjs';
       try {
         if (state.transit) {
           state.transit = null;
-          await loadRoom(destination, { entry: state.navigation.rooms[destination].entry });
+          await loadRoom(destination, { spawnPoint: 'entry' });
         } else {
           const corridorUrl = await corridorMapFor(connectionId);
           if (corridorUrl) {
@@ -346,7 +432,7 @@ import { OrionNetwork } from './network-client.mjs';
               transitRoute: { connectionId, destination, requirements: connection?.requirements || {} },
             });
           } else {
-            await loadRoom(destination, { entry: state.navigation.rooms[destination].entry });
+            await loadRoom(destination, { spawnPoint: 'entry' });
           }
         }
         state.transitioning = false;
@@ -365,7 +451,8 @@ import { OrionNetwork } from './network-client.mjs';
     if (!state.map || state.transitioning || state.gameOver || !shipMapPanel.hidden || onlineMode) return;
     const roomConfig = state.transit
       ? (() => {
-        const point = state.map.spawn?.player || { x: state.map.width / 2, y: state.map.height / 2 };
+        const point = state.map.spawn?.entry || state.map.spawn?.player
+          || { x: state.map.width / 2, y: state.map.height / 2 };
         return { connector: { x: point.x - 48, y: point.y - 32, w: 96, h: 64 } };
       })()
       : state.navigation.rooms[state.room];
@@ -431,7 +518,15 @@ import { OrionNetwork } from './network-client.mjs';
         dialog.textContent = result.message;
         return false;
       }
-      player.inventory = result.inventory;
+      const flashlight = definition.effect === 'equip_flashlight'
+        ? useInventoryItem(result.inventory, result.inventory.indexOf(itemId), player, state.itemDefinitions.items)
+        : null;
+      if (flashlight && !flashlight.ok) {
+        dialog.textContent = flashlight.message;
+        return false;
+      }
+      player.inventory = flashlight?.inventory || result.inventory;
+      if (flashlight) player.flashlight = flashlight.actor.flashlight;
       object.loot = loot.slice(1);
       dialog.textContent = `${definition.name} coletado.`;
     }
@@ -854,6 +949,7 @@ import { OrionNetwork } from './network-client.mjs';
 
   async function loadRoom(id, {
     entry = null,
+    spawnPoint = 'entry',
     preservePositions = false,
     mapUrl = null,
     transitRoute = null,
@@ -868,7 +964,7 @@ import { OrionNetwork } from './network-client.mjs';
     state.transit = transitRoute ? {
       ...transitRoute,
       sourceRoom: state.room,
-      entry: baseMap.spawn?.player || { x: baseMap.width / 2, y: baseMap.height / 2 },
+      entry: baseMap.spawn?.entry || baseMap.spawn?.player || { x: baseMap.width / 2, y: baseMap.height / 2 },
     } : null;
     const savedRoom = transitRoute ? null : state.world.rooms[id];
     const map = restoreRoomWorld(baseMap, savedRoom);
@@ -880,21 +976,25 @@ import { OrionNetwork } from './network-client.mjs';
     }
     state.room = roomId;
     state.map = map;
-    state.transitioning = false;
     state.mapImage = await loadImage(mapImageUrl(map.image));
     applySectorLighting();
     canvas.width = map.width; canvas.height = map.height;
+    const configuredSpawn = spawnPoint === 'start' ? map.spawn?.start : map.spawn?.entry;
     const defaultEntry = entry || (transitRoute ? state.transit.entry : null)
+      || (spawnPoint === 'start' ? configuredSpawn?.player1 || configuredSpawn?.player : configuredSpawn)
       || state.navigation?.rooms[id]?.entry
       || map.spawn?.player
       || { x: map.width / 2, y: map.height / 2 };
     const spawn = defaultEntry;
+    const spawn2 = spawnPoint === 'start' && configuredSpawn?.player2
+      ? configuredSpawn.player2
+      : { x: spawn.x + 28, y: spawn.y };
     state.player ||= createPlayer('player1', spawn.x, spawn.y);
     if (!preservePositions) state.player = relocateActor(state.player, spawn.x, spawn.y);
     state.inventory = state.player.inventory;
     if (localTwo) {
-      state.player2 ||= createPlayer('player2', spawn.x + 28, spawn.y);
-      if (!preservePositions) state.player2 = relocateActor(state.player2, spawn.x + 28, spawn.y);
+      state.player2 ||= createPlayer('player2', spawn2.x, spawn2.y);
+      if (!preservePositions) state.player2 = relocateActor(state.player2, spawn2.x, spawn2.y);
     }
     if (companion.actor && !localTwo) { companion.actor.x = spawn.x - 48; companion.actor.y = spawn.y + 24; }
     state.zombies = savedRoom?.zombies ? JSON.parse(JSON.stringify(savedRoom.zombies)) : [];
@@ -1058,7 +1158,7 @@ import { OrionNetwork } from './network-client.mjs';
     }
     audio.setAlarm(false);
     audio.setVentilation(0);
-    return loadRoom(state.navigation.startRoom).then(() => {
+    return loadRoom(state.navigation.startRoom, { spawnPoint: 'start' }).then(() => {
       if (runner) runner.trigger('onStart');
       syncUiLock();
       persistGame();
@@ -1248,7 +1348,7 @@ import { OrionNetwork } from './network-client.mjs';
       }
     }
     const activeActors = [state.player, state.player2].filter(Boolean);
-    if (activeActors.length && activeActors.every(actor => actor.downed)) showGameOver();
+    if (allPlayersDowned(activeActors)) showGameOver();
     draw();
     requestAnimationFrame(loop);
   }

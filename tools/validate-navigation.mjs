@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { reachableRooms } from '../src/shared/orion-navigation.mjs';
+import { circleOverlapsRect, PLAYER_COLLISION_RADIUS } from '../src/shared/orion-simulation.mjs';
 import { DATA_FILES, PATHS } from '../src/shared/paths.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -28,6 +29,26 @@ export function validateNavigation({ navigation, maps, sectors, items }) {
       errors.push(`Sala ${roomId} nao pertence ao corredor declarado.`);
     }
     if (!sectors.sectors?.[room.sector]) errors.push(`Setor desconhecido em ${roomId}: ${room.sector}`);
+    const spawnEntry = map.spawn?.entry;
+    if (!spawnEntry || !Number.isFinite(spawnEntry.x) || !Number.isFinite(spawnEntry.y)) {
+      errors.push(`Ponto spawn.entry ausente/invalido em ${roomId}.`);
+    } else if (spawnEntry.x < PLAYER_COLLISION_RADIUS || spawnEntry.y < PLAYER_COLLISION_RADIUS
+      || spawnEntry.x > map.width - PLAYER_COLLISION_RADIUS || spawnEntry.y > map.height - PLAYER_COLLISION_RADIUS
+      || [...(map.collisions || []), ...(map.objects || []).filter(object => object.solid)]
+        .some(rect => circleOverlapsRect(spawnEntry.x, spawnEntry.y, PLAYER_COLLISION_RADIUS, rect))) {
+      errors.push(`Ponto spawn.entry bloqueado em ${roomId}.`);
+    }
+    if (roomId === navigation.startRoom) {
+      const startPoints = [map.spawn?.start?.player1, map.spawn?.start?.player2];
+      if (startPoints.some(point => !point || !Number.isFinite(point.x) || !Number.isFinite(point.y))) {
+        errors.push(`A sala inicial ${roomId} precisa de spawn.start para os dois jogadores.`);
+      } else if (startPoints.some(point => point.x < PLAYER_COLLISION_RADIUS || point.y < PLAYER_COLLISION_RADIUS
+        || point.x > map.width - PLAYER_COLLISION_RADIUS || point.y > map.height - PLAYER_COLLISION_RADIUS
+        || [...(map.collisions || []), ...(map.objects || []).filter(object => object.solid)]
+          .some(rect => circleOverlapsRect(point.x, point.y, PLAYER_COLLISION_RADIUS, rect)))) {
+        errors.push(`Ponto spawn.start bloqueado em ${roomId}.`);
+      }
+    }
     for (const [label, point] of [['entrada', room.entry], ['conector', room.connector]]) {
       if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) {
         errors.push(`${label} ausente/invalido em ${roomId}.`);

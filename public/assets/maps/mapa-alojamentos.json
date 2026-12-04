@@ -145,6 +145,11 @@
   }
  ],
  "spawn": {
+  "start": {
+   "player1": { "x": 112, "y": 48 },
+   "player2": { "x": 272, "y": 48 }
+  },
+  "entry": { "x": 512, "y": 592 },
   "player": {
    "x": 512,
    "y": 592
@@ -607,13 +612,13 @@
   {
    "id": "alojamentos-porta-btn-dentro",
    "sprite": "botao-vermelho",
-   "x": 544,
-   "y": 544,
+   "x": 448,
+   "y": 416,
    "w": 32,
    "h": 32,
    "cell": [
-    17,
-   17
+   14,
+   13
    ],
    "solid": false,
    "movable": false,

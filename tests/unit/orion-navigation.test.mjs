@@ -7,6 +7,7 @@ import { DATA_FILES, PATHS } from '../../src/shared/paths.mjs';
 import { gamepadAt } from '../../src/shared/orion-controls.mjs';
 import { connectedDestinations, reachableRooms } from '../../src/shared/orion-navigation.mjs';
 import { createSaveSnapshot, migrateSave, restoreRoomWorld, snapshotRoomWorld } from '../../src/shared/orion-save.mjs';
+import { allPlayersDowned } from '../../src/shared/orion-simulation.mjs';
 import { validateNavigation } from '../../tools/validate-navigation.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -35,6 +36,20 @@ test('ship navigation data validates room references, corridor zones and gating'
     .filter(file => /^mapa-(?!corredor-).+\.json$/.test(file))
     .map(file => readJson(path.join(PATHS.maps, file)));
   assert.deepEqual(validateNavigation({ navigation, maps, sectors, items }), []);
+});
+
+test('opening spawn starts both players beside beds while room entry stays separate', () => {
+  const map = readJson(path.join(PATHS.maps, 'mapa-alojamentos.json'));
+  const beds = map.objects.filter(object => object.sprite === 'cama');
+  for (const point of [map.spawn.start.player1, map.spawn.start.player2]) {
+    assert.ok(point.y < 192);
+    assert.ok(Math.min(...beds.map(bed => Math.hypot(
+      Math.max(bed.x - point.x, 0, point.x - bed.x - bed.w),
+      Math.max(bed.y - point.y, 0, point.y - bed.y - bed.h),
+    ))) <= 24);
+  }
+  assert.ok(map.spawn.entry.y > 512);
+  assert.deepEqual(map.spawn.entry, map.spawn.player);
 });
 
 test('save snapshot round-trips the current room and complete player/wallet state', () => {
@@ -99,4 +114,10 @@ test('gamepad ordering ignores holes and disconnected pads', () => {
   ];
   assert.equal(gamepadAt(gamepads, 0).id, 'first connected');
   assert.equal(gamepadAt(gamepads, 1).id, 'second connected');
+});
+
+test('end of game requires at least one player and all players down', () => {
+  assert.equal(allPlayersDowned([]), false);
+  assert.equal(allPlayersDowned([{ health: 0 }, { downed: true, health: 100 }]), true);
+  assert.equal(allPlayersDowned([{ downed: true, health: 0 }, { downed: false, health: 1 }]), false);
 });

@@ -11,7 +11,7 @@
     "validate:systems": "node tools/validate-systems.mjs",
     "validate:nave": "node tools/validate-navigation.mjs",
     "validate:apartment": "node tools/validate-apartment.mjs",
-    "test:gameplay": "playwright test tests/e2e/gameplay.spec.mjs"
+    "test:gameplay": "playwright test tests/e2e"
   },
   "dependencies": {
     "ws": "^8.18.0"

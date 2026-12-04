@@ -33,6 +33,10 @@ export function applyDamage(health, amount) {
   return { health: nextHealth, downed: nextHealth === 0 };
 }
 
+export function allPlayersDowned(players) {
+  return players.length > 0 && players.every(player => player.downed || player.health <= 0);
+}
+
 export function relocateActor(actor, x, y) {
   return {
     ...actor,
