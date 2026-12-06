@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "queue": {
+    "maximumPerWindow": 7,
+    "windowSeconds": 10,
+    "minimumGapSeconds": 0.35,
+    "dedupeSeconds": 6,
+    "criticalPriority": 100
+  },
+  "categories": {
+    "critical": { "label": "PERIGO CRÍTICO", "icon": "▲", "priority": 100 },
+    "system": { "label": "SISTEMA", "icon": "■", "priority": 70 },
+    "information": { "label": "INFORMAÇÃO", "icon": "●", "priority": 40 },
+    "confirmation": { "label": "CONFIRMAÇÃO", "icon": "✓", "priority": 30 },
+    "communication": { "label": "COMUNICAÇÃO", "icon": "◇", "priority": 55 }
+  },
+  "classification": [
+    { "category": "critical", "contains": ["caído", "infectado encontrou", "fim de partida", "perigo crítico"] },
+    { "category": "system", "contains": ["acesso negado", "falha", "indisponível", "desconectado", "sem energia"] },
+    { "category": "confirmation", "contains": ["coletado", "lanterna ligada", "lanterna desligada", "entregue", "aberta", "aberto", "lida"] },
+    { "category": "communication", "contains": ["parceiro", "venha", "preciso de ajuda", "silêncio", "perigo"] },
+    { "category": "information", "contains": [] }
+  ],
+  "messages": {
+    "automaticTransmission": {
+      "category": "communication",
+      "mode": "radio",
+      "channel": "ORION-7 · CANAL AUTOMÁTICO",
+      "speaker": "TRANSMISSÃO AUTOMÁTICA — PRIORIDADE MÁXIMA",
+      "portrait": false,
+      "priority": 95,
+      "charactersPerSecond": 34,
+      "holdSeconds": 1.2
+    },
+    "companionRadio": {
+      "category": "communication",
+      "mode": "radio",
+      "channel": "ORION-7 · CANAL INTERNO",
+      "portrait": true,
+      "priority": 60,
+      "charactersPerSecond": 38,
+      "holdSeconds": 0.8
+    },
+    "quickSignal": {
+      "category": "communication",
+      "mode": "notice",
+      "priority": 65
+    }
+  },
+  "quickSignals": {
+    "come": "Venha",
+    "danger": "Perigo",
+    "help": "Preciso de ajuda",
+    "silence": "Silêncio",
+    "ping": "Posição marcada"
+  },
+  "hud": {
+    "criticalNeedThreshold": 20,
+    "lowHealthThreshold": 25
+  }
+}

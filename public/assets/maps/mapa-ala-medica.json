@@ -293,7 +293,8 @@
    ],
    "solid": true,
    "movable": false,
-   "interaction": "open"
+   "interaction": "open",
+   "loot": ["faca"]
   },
   {
    "id": "ala-medica-armario-medico-12",

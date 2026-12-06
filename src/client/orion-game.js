@@ -1,7 +1,7 @@
 import { gamepadAt, gamepadCommand, keyboardCommand, mergeCommands } from '../shared/orion-controls.mjs';
 import {
-  allPlayersDowned, applyDamage, circleOverlapsRect, distanceToRect, PLAYER_COLLISION_RADIUS,
-  pushSpeed, relocateActor, targetsInFront,
+  allPlayersDowned, circleOverlapsRect, distanceToRect, PLAYER_COLLISION_RADIUS,
+  pushSpeed, relocateActor,
 } from '../shared/orion-simulation.mjs';
 import {
   addInventoryItem, advanceManualDoor, checkDoorAccess, createNoise, createPowerGrid,
@@ -9,6 +9,14 @@ import {
   removeInventoryItem, sectorForMap, setPowerState,
   transferInventoryItem, transferKeyItem, useInventoryItem,
 } from '../shared/orion-systems.mjs';
+import {
+  applyLight, applyNoise, createEnemy, enemiesFromSpawns, updateEnemyAI,
+} from '../shared/enemy-ai.js';
+import { resolveWeaponAttack } from '../shared/orion-combat.mjs';
+import { findPath } from '../shared/pathfinding.js';
+import {
+  advanceBleed, advanceRevive, resolveEnemyHit, revivePlayer, setHidden, throwInventoryItem,
+} from '../shared/orion-survival.mjs';
 import {
   createFlashlightState, flashlightRadius, flashlightSees, toggleFlashlight,
   updateFlashlight,
@@ -28,6 +36,7 @@ import { LightingSystem } from './lighting.mjs';
 import { AudioBus } from './audio-bus.mjs';
 import { FurnitureAtlas } from './furniture-sprites.mjs';
 import { OrionNetwork } from './network-client.mjs';
+import { OrionInterface } from './orion-interface.mjs';
 
 (() => {
   'use strict';
@@ -35,10 +44,19 @@ import { OrionNetwork } from './network-client.mjs';
   const canvas = document.querySelector('#orion');
   const ctx = canvas.getContext('2d');
   const loading = document.querySelector('#loading');
-  const status = document.querySelector('#status');
-  const dialog = document.querySelector('#dialog');
-  const objective = document.querySelector('#objective');
-  const hint = document.querySelector('#hint');
+  const dialogElement = document.querySelector('#dialog');
+  let interfaceUi = null;
+  let lastDialogMessage = '';
+  const dialog = {
+    get textContent() { return lastDialogMessage; },
+    set textContent(value) {
+      lastDialogMessage = String(value || '');
+      if (interfaceUi) interfaceUi.enqueueText(lastDialogMessage);
+      else dialogElement.textContent = lastDialogMessage;
+    },
+  };
+  const objectiveText = document.querySelector('#objective-text');
+  const objectiveArrow = document.querySelector('#objective-arrow');
   const inventoryPanel = document.querySelector('#inventory-panel');
   const inventoryContent = document.querySelector('#inventory-content');
   const terminalPanel = document.querySelector('#terminal-panel');
@@ -46,28 +64,37 @@ import { OrionNetwork } from './network-client.mjs';
   const startPanel = document.querySelector('#start-panel');
   const shipMapPanel = document.querySelector('#ship-map-panel');
   const gameOverPanel = document.querySelector('#game-over-panel');
+  const objectivesPanel = document.querySelector('#objectives-panel');
+  const gameMenuPanel = document.querySelector('#game-menu-panel');
   const transitionFade = document.querySelector('#transition-fade');
   const progress = document.querySelector('#interaction-progress');
   const params = new URLSearchParams(location.search);
   const onlineMode = params.has('online');
-  const localTwo = params.get('mode') === 'local2' || onlineMode;
+  const localTwo = params.get('mode') === 'local2' && params.get('debug') === '1';
   const SAVE_KEY = 'sobreviva.orion.save';
   const FLAGS_KEY = 'sobreviva.orion.flags';
   const keys = new Set();
   const DIR = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-  const FRAME_W = 32, FRAME_H = 40, SCALE = 1.6;
+  const FRAME_W = 32, FRAME_H = 40, SCALE = 1.6, CAMERA_ZOOM = 1.2;
 
   const state = {
     room: null, map: null, atlas: null, player: null, player2: null, zombies: [],
-    time: 0, cameraShake: 0, cameraStrength: 0, inputLocked: false,
+    time: 0, cameraShake: 0, cameraStrength: 0, cameraX: 0, cameraY: 0,
+    cameraInitialized: false, inputLocked: false,
     inventory: [null, null, null, null], stats: { hunger: 100, thirst: 100, fatigue: 0, stamina: 100 },
     objective: null, objectiveRoom: null, buttons: [], transitioning: false,
     accessDeniedCooldown: 0, power: null, itemDefinitions: null, terminalDefinitions: null,
-    powerDefinition: null, pendingCodeDoor: null, pendingCodeActor: null, uiLocked: false,
+    powerDefinition: null, enemyDefinition: null, spawnDefinition: null,
+    pendingCodeDoor: null, pendingCodeActor: null, uiLocked: false,
     flashlightInstability: 0,
     navigation: null, world: { rooms: {}, dropCounter: 0 }, saveCandidate: null,
     gameActive: false, gameOver: false, connectorArmed: false, autosaveElapsed: 0,
     transit: null, transitionTimer: null, parkedPlayer2: null,
+    onlinePartner: null, onlineDestinations: [], networkInputTime: 0, pendingTravel: null,
+    pendingDoorCode: '',
+    networkStatus: 'conectando', uiMessages: null, hudCache: {}, hudUpdateElapsed: 0,
+    lastDestinationPromptKey: null,
+    touchVector: { x: 0, y: 0 },
   };
 
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
@@ -77,9 +104,17 @@ import { OrionNetwork } from './network-client.mjs';
 
   function actorAnimation(actor) {
     const isPlayer = actor === state.player || actor === state.player2;
-    if (actor.dead) return isPlayer ? 'idle' : (actor.deathTime > 0 ? 'death' : 'dead');
+    if (isPlayer && actor.downed) return 'crouch';
+    if (actor.dead || (!isPlayer && actor.state === 'morto')) {
+      return isPlayer ? 'idle' : (actor.deathTime > 0 ? 'death' : 'dead');
+    }
+    if (!isPlayer && actor.state === 'dormindo') return 'dead';
     if (!isPlayer && actor.hitFlash > 0) return 'hit';
+    if (!isPlayer && actor.screamTime > 0) return 'scream';
+    if (!isPlayer && actor.attackTime > 0) return 'attack';
     if (actor.attack > 0) return 'attack';
+    if (!isPlayer && actor.state === 'atordoado') return 'hit';
+    if (!isPlayer && (actor.state === 'oculto' || actor.emergeTime > 0) && actor.type === 'rastejante') return 'crawl';
     if (actor.action) return actor.action;
     if (actor.pushing) return 'push';
     if (actor.crouch) return 'crouch';
@@ -97,7 +132,9 @@ import { OrionNetwork } from './network-client.mjs';
   function solidRects(except) {
     return [
       ...(state.map.collisions || []),
-      ...(state.map.objects || []).filter(o => o.solid && o !== except && !(o.type === 'door' && o.state === 'open')).map(o => ({ x: o.x, y: o.y, w: o.w, h: o.h }))
+      ...(state.map.objects || []).filter(o => o.solid && o !== except
+        && !(o.type === 'door' && o.state === 'open')
+        && !(o.open && isHideable(o))).map(o => ({ x: o.x, y: o.y, w: o.w, h: o.h }))
     ];
   }
 
@@ -120,6 +157,97 @@ import { OrionNetwork } from './network-client.mjs';
       if (d < bestDistance) { best = object; bestDistance = d; }
     }
     return best;
+  }
+
+  function isHideable(object) {
+    return object?.interaction === 'open'
+      && (object.hideable || object.sprite === 'locker' || object.sprite === 'armario-medico');
+  }
+
+  function findHideExit(player, object) {
+    for (let radius = 24; radius <= 96; radius += 8) {
+      for (const [dx, dy] of [[radius, 0], [0, radius], [-radius, 0], [0, -radius]]) {
+        const point = { x: object.x + object.w / 2 + dx, y: object.y + object.h / 2 + dy };
+        if (!blocked(point.x, point.y, player.radius, object)) return point;
+      }
+    }
+    return null;
+  }
+
+  function toggleHide(player) {
+    const object = player.hidden
+      ? state.map.objects.find(item => item.id === player.hidingObjectId)
+      : state.map.objects
+        .filter(item => isHideable(item) && item.open)
+        .sort((a, b) => distanceToRect(player.x, player.y, a) - distanceToRect(player.x, player.y, b))[0];
+    if (!object || (!player.hidden && distanceToRect(player.x, player.y, object) > 52)) {
+      dialog.textContent = player.hidden ? 'Nao foi possivel sair do esconderijo.' : 'Abra um armario para se esconder.';
+      return false;
+    }
+    const exitPosition = player.hidden ? findHideExit(player, object) : null;
+    if (player.hidden && !exitPosition) {
+      dialog.textContent = 'Nao ha espaco livre para sair do esconderijo.';
+      return false;
+    }
+    const next = setHidden(player, object, {
+      exitPosition,
+      noiseRadius: state.enemyDefinition.survival.hideNoiseRadius,
+    });
+    if (!next.ok) {
+      dialog.textContent = next.message;
+      return false;
+    }
+    Object.assign(player, next.player);
+    dialog.textContent = next.message;
+    notifyNoise({ ...next.noise, position: { x: next.noise.x, y: next.noise.y }, room: state.room });
+    return true;
+  }
+
+  function tryRevive(actor, pressed, dt) {
+    const partner = actor === state.player ? state.player2 : state.player;
+    if (!partner?.downed || distance(actor, partner) > 54) return false;
+    const result = advanceRevive(
+      partner.reviveProgress || 0,
+      dt,
+      pressed,
+      state.enemyDefinition.survival.reviveSeconds,
+    );
+    partner.reviveProgress = result.progress;
+    if (result.complete) {
+      Object.assign(partner, revivePlayer(partner, state.enemyDefinition.survival.reviveHealthPercent));
+      actor.reviveProgress = 0;
+      dialog.textContent = `${actorLabel(actor)} reviveu ${actorLabel(partner)}.`;
+      emitNoise('pickup', actor, 1.5);
+    } else if (pressed) {
+      progress.textContent = `Reanimando: ${Math.ceil(result.progress * 10) / 10} / ${state.enemyDefinition.survival.reviveSeconds} s`;
+    } else {
+      progress.textContent = '';
+    }
+    return pressed || result.cancelled;
+  }
+
+  function throwFromSlot(actor, slot) {
+    const itemId = actor.inventory[slot];
+    const definition = state.itemDefinitions.items[itemId];
+    const next = throwInventoryItem({
+      inventory: actor.inventory,
+      slot,
+      player: actor,
+      map: state.map,
+      item: definition,
+      id: `drop-${state.room}-${++state.world.dropCounter}`,
+      maxDistance: state.enemyDefinition.survival.throwMaxCells * (state.map.tileSize || 32),
+    });
+    if (!next.ok) {
+      dialog.textContent = next.message;
+      return false;
+    }
+    actor.inventory = next.inventory;
+    state.map.objects.push(next.object);
+    dialog.textContent = next.message;
+    notifyNoise({ ...next.noise, position: { x: next.noise.x, y: next.noise.y }, room: state.room });
+    renderInventory();
+    return true;
   }
 
   function sectorName() {
@@ -171,7 +299,23 @@ import { OrionNetwork } from './network-client.mjs';
 
   function emitNoise(source, actor, intensity = 1) {
     const event = createNoise(source, actor, intensity);
-    if (event) runner?.noise({ ...event, room: state.room });
+    if (event) notifyNoise({ ...event, room: state.room });
+    return event;
+  }
+
+  function notifyNoise(event) {
+    if (!event || !state.enemyDefinition) return;
+    const position = event.position || { x: event.x, y: event.y };
+    const noise = {
+      ...event,
+      x: position.x,
+      y: position.y,
+      position,
+      room: event.room || state.room,
+    };
+    runner?.noise(noise);
+    if (noise.room !== state.room) return;
+    state.zombies = state.zombies.map(enemy => applyNoise(enemy, noise, state.enemyDefinition));
   }
 
   function captureCurrentRoom() {
@@ -212,18 +356,31 @@ import { OrionNetwork } from './network-client.mjs';
   }
 
   function exposeDebugState() {
-    if (params.get('debug') !== '1') return;
+    if (params.get('debug') !== '1' || onlineMode) return;
     Object.defineProperty(window, '__SOBREVIVA_DEBUG__', {
       configurable: false,
       enumerable: false,
       get: () => {
         const snapshot = JSON.parse(JSON.stringify({
           room: state.room,
+          camera: {
+            x: state.cameraX, y: state.cameraY, zoom: CAMERA_ZOOM,
+            viewportWidth: canvas.width, viewportHeight: canvas.height,
+          },
           players: [state.player, state.player2].filter(Boolean).map(actor => ({
             id: actor.id, x: actor.x, y: actor.y, health: actor.health, downed: !!actor.downed,
             stunTime: actor.stunTime || 0, interactLatch: !!actor.interactLatch,
+            attackCooldown: actor.attackCooldownTimer || 0,
             pushBlocked: !!actor.pushBlocked,
             inventory: actor.inventory, keyItems: actor.keyItems, flashlight: actor.flashlight,
+            equippedWeapon: actor.equippedWeapon, hidden: !!actor.hidden,
+            hidingObjectId: actor.hidingObjectId, bleedRemaining: actor.bleedRemaining,
+          })),
+          enemies: state.zombies.map(enemy => ({
+            ...enemy,
+            visionRadius: state.enemyDefinition?.types?.[enemy.type]?.visionRadius || 0,
+            hearingRadius: state.enemyDefinition?.hearing?.steps
+              * (state.enemyDefinition?.types?.[enemy.type]?.hearingMultiplier || 1) || 0,
           })),
           inventory: {
             player1: state.player?.inventory || [],
@@ -275,9 +432,74 @@ import { OrionNetwork } from './network-client.mjs';
           enumerable: false,
           value: () => skipPrologueDebug(),
         });
+        Object.defineProperty(snapshot, 'createEnemy', {
+          enumerable: false,
+          value: (type, x, y) => debugCreateEnemy(type, x, y),
+        });
+        Object.defineProperty(snapshot, 'forceNoise', {
+          enumerable: false,
+          value: (source = 'run', radius = 180) => debugForceNoise(source, radius),
+        });
+        Object.defineProperty(snapshot, 'forceLight', {
+          enumerable: false,
+          value: (intensity = 1) => debugForceLight(intensity),
+        });
         return freezeSnapshot(snapshot);
       },
     });
+  }
+
+  let debugEnemyCounter = 0;
+
+  function debugCreateEnemy(type, x, y) {
+    if (params.get('debug') !== '1' || onlineMode || !state.enemyDefinition?.types?.[type]) {
+      return { ok: false, reason: 'debug-disabled-or-invalid-type' };
+    }
+    const candidates = [];
+    if (Number.isFinite(x) && Number.isFinite(y)) candidates.push({ x, y });
+    else {
+      for (let radius = 16; radius <= 160; radius += 16) {
+        for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+          candidates.push({ x: state.player.x + dx * radius, y: state.player.y + dy * radius });
+        }
+      }
+    }
+    const point = candidates.find(candidate => candidate.x > 20 && candidate.y > 20
+      && candidate.x < state.map.width - 20 && candidate.y < state.map.height - 20
+      && !blocked(candidate.x, candidate.y, Math.max(8, 12 * state.enemyDefinition.types[type].scale)));
+    if (!point) return { ok: false, reason: 'no-free-position' };
+    debugEnemyCounter += 1;
+    const stateName = type === 'rastejante' ? 'oculto' : type === 'adormecido' ? 'dormindo' : 'patrulha';
+    const enemy = createEnemy({
+      id: `debug-${type}-${debugEnemyCounter}`, type, x: point.x, y: point.y,
+      initialState: stateName, patrol: [],
+    }, state.enemyDefinition, state.room);
+    state.zombies.push(enemy);
+    return { ok: true, id: enemy.id, position: point };
+  }
+
+  function debugForceNoise(source = 'run', radius = 180) {
+    if (params.get('debug') !== '1' || onlineMode || !state.player) return { ok: false };
+    notifyNoise({
+      type: 'ruido', source, radius: Math.max(0, Number(radius) || 0),
+      x: state.player.x, y: state.player.y,
+      position: { x: state.player.x, y: state.player.y }, room: state.room,
+    });
+    return { ok: true };
+  }
+
+  function debugForceLight(intensity = 1) {
+    if (params.get('debug') !== '1' || onlineMode || !state.player) return { ok: false };
+    const light = {
+      x: state.player.x, y: state.player.y,
+      radius: state.player.flashlight.radius || 190,
+      intensity: clamp(Number(intensity) || 0, 0, 1),
+    };
+    state.zombies = state.zombies.map(enemy => applyLight(enemy, light, state.enemyDefinition));
+    if (light.intensity > 0.3) {
+      runner?.lightSeen({ type: 'luz_vista', room: state.room, position: { x: light.x, y: light.y } });
+    }
+    return { ok: true };
   }
 
   function teleportPlayerToObject(objectId, playerId = 'player1') {
@@ -329,7 +551,7 @@ import { OrionNetwork } from './network-client.mjs';
     state.inputLocked = false;
     state.objective = 'Encontre uma lanterna';
     state.objectiveRoom = state.room;
-    objective.textContent = state.objective;
+    objectiveText.textContent = state.objective || '';
     audio.setAlarm(false);
     audio.setVentilation(0);
     syncUiLock();
@@ -349,7 +571,9 @@ import { OrionNetwork } from './network-client.mjs';
     const list = document.querySelector('#ship-destinations');
     const roomLabel = document.querySelector('#ship-map-room');
     list.replaceChildren();
-    const entries = state.transit
+    const entries = onlineMode
+      ? state.onlineDestinations
+      : state.transit
       ? [{
         id: state.transit.destination,
         name: state.navigation.rooms[state.transit.destination]?.name || state.transit.destination,
@@ -371,8 +595,8 @@ import { OrionNetwork } from './network-client.mjs';
       button.type = 'button';
       button.dataset.room = destination.id;
       button.dataset.connection = destination.connectionId;
-      button.disabled = onlineMode;
-      button.title = onlineMode ? 'Transicoes ainda nao estao sincronizadas no modo online.' : destination.message;
+      button.disabled = !destination.allowed;
+      button.title = destination.message || '';
       const name = document.createElement('span');
       name.textContent = destination.name;
       const detail = document.createElement('small');
@@ -398,6 +622,15 @@ import { OrionNetwork } from './network-client.mjs';
   }
 
   async function travelTo(destination, connectionId) {
+    if (onlineMode) {
+      if (!state.onlineDestinations.some(route => route.id === destination && route.allowed)) {
+        dialog.textContent = 'Destino indisponível nesta conexão.';
+        return;
+      }
+      state.pendingTravel = destination;
+      shipMapPanel.hidden = true;
+      return;
+    }
     const connection = state.navigation.connections.find(item => item.id === connectionId);
     const access = evaluateRouteRequirements(connection?.requirements, routeContext());
     if (!access.allowed) {
@@ -408,10 +641,6 @@ import { OrionNetwork } from './network-client.mjs';
     }
     if (destination === 'ponte') {
       dialog.textContent = 'Acesso negado: energia principal offline';
-      return;
-    }
-    if (onlineMode) {
-      dialog.textContent = 'Transicoes ainda nao estao sincronizadas no modo online.';
       return;
     }
     shipMapPanel.hidden = true;
@@ -480,7 +709,13 @@ import { OrionNetwork } from './network-client.mjs';
       downed: !!saved.downed || Number(saved.health) <= 0,
       inventory: Array.from({ length: 4 }, (_, index) => saved.inventory?.[index] ?? null),
       keyItems: Array.isArray(saved.keyItems) ? [...saved.keyItems] : [],
+      equippedWeapon: saved.equippedWeapon || 'punho',
       flashlight: saved.flashlight || actor.flashlight,
+      bleedRemaining: saved.bleedRemaining ?? (saved.downed ? state.enemyDefinition?.survival?.bleedSeconds || 30 : 0),
+      bleedExpired: !!saved.bleedExpired,
+      hidden: !!saved.hidden,
+      hidingObjectId: saved.hidingObjectId || null,
+      reviveProgress: Math.max(0, Number(saved.reviveProgress) || 0),
       pushing: null,
       manualDoor: null,
       interactLatch: false,
@@ -687,22 +922,36 @@ import { OrionNetwork } from './network-client.mjs';
   }
 
   function hitZombies(actor) {
-    const vector = DIR[actor.direction] || DIR.down;
-    const targets = targetsInFront(actor, state.zombies);
-    for (const zombie of targets) {
-      const damage = applyDamage(zombie.health, 25);
-      zombie.health = damage.health;
-      zombie.hitFlash = .3;
-      zombie.stunTime = .3;
-      move(zombie, vector[0] * 8, vector[1] * 8);
-      audio.play('hit');
-      if (damage.downed) { zombie.dead = true; zombie.moving = false; zombie.deathTime = .9; zombie.deathClock = 0; }
-    }
-    if (targets.length) emitNoise('impact', actor);
+    const weapon = state.itemDefinitions.items[actor.equippedWeapon]?.weapon
+      || state.itemDefinitions.items.punho.weapon;
+    const result = resolveWeaponAttack(actor, state.zombies, weapon, solidRects());
+    state.zombies = result.enemies;
+    if (result.hitIds.length) audio.play('hit');
+    notifyNoise({
+      type: 'ruido', source: 'attack', radius: result.noiseRadius,
+      x: actor.x, y: actor.y, position: { x: actor.x, y: actor.y }, room: state.room,
+    });
   }
 
   function updateActor(actor, command, dt) {
     if (!actor || actor.downed) return;
+    const throwPressed = command.throw && !actor.throwLatch;
+    if (actor.hidden) {
+      if (command.hide && !actor.hideLatch) toggleHide(actor);
+      actor.hideLatch = command.hide;
+      actor.moving = false;
+      actor.running = false;
+      actor.interactLatch = command.interact;
+      actor.attackLatch = command.attack;
+      actor.throwLatch = command.throw;
+      return;
+    }
+    if (command.hide && !actor.hideLatch) {
+      toggleHide(actor);
+      actor.hideLatch = command.hide;
+      if (actor.hidden) return;
+    }
+    actor.hideLatch = command.hide;
     actor.stunTime = Math.max(0, (actor.stunTime || 0) - dt);
     if (command.flashlight && !actor.flashlightLatch) {
       actor.flashlight = toggleFlashlight(actor.flashlight, { instability: sectorFlashlightInstability() });
@@ -721,6 +970,7 @@ import { OrionNetwork } from './network-client.mjs';
       actor.attack = Math.max(0, actor.attack - dt);
       actor.interactLatch = command.interact;
       actor.attackLatch = command.attack;
+      actor.throwLatch = command.throw;
       updateManualDoor(actor, false, dt);
       return;
     }
@@ -730,56 +980,186 @@ import { OrionNetwork } from './network-client.mjs';
     if (actor.running && actor.moving && actor.noiseCooldown <= 0) {
       emitNoise('run', actor);
       actor.noiseCooldown = .85;
+    } else if (actor.moving && actor.stepNoiseCooldown <= 0) {
+      emitNoise('steps', actor);
+      actor.stepNoiseCooldown = 1.1;
     }
+    actor.stepNoiseCooldown = Math.max(0, (actor.stepNoiseCooldown || 0) - dt);
     if (command.interact) {
-      if (!actor.interactLatch && !actor.pushBlocked) interact(actor);
+      const reviving = tryRevive(actor, true, dt);
+      if (!actor.interactLatch && !actor.pushBlocked && !reviving) interact(actor);
       if (actor.interactLatch && actor.pushing && !pushObject(actor, actor.pushing, dt)) {
         actor.pushing = null;
         actor.pushBlocked = true;
         emitNoise('impact', actor);
       }
     } else {
+      tryRevive(actor, false, dt);
       actor.pushing = null;
       actor.pushBlocked = false;
     }
     updateManualDoor(actor, command.interact, dt);
     actor.interactLatch = command.interact;
     actor.attack = Math.max(0, actor.attack - dt);
-    if (command.attack && !actor.attackLatch) { actor.attack = .4; hitZombies(actor); }
+    actor.attackCooldownTimer = Math.max(0, (actor.attackCooldownTimer || 0) - dt);
+    if (command.attack && !actor.attackLatch && actor.attackCooldownTimer <= 0) {
+      const weapon = state.itemDefinitions.items[actor.equippedWeapon]?.weapon
+        || state.itemDefinitions.items.punho.weapon;
+      actor.attack = .38;
+      actor.attackCooldownTimer = weapon.cooldown;
+      hitZombies(actor);
+    }
     actor.attackLatch = command.attack;
+    actor.throwLatch = !!command.throw;
+    if (throwPressed) {
+      const slot = actor.inventory.findIndex(itemId => state.itemDefinitions.items[itemId]?.category === 'common');
+      if (slot >= 0) throwFromSlot(actor, slot);
+    }
   }
 
-  function updateZombies(dt) {
-    const targets = [state.player, state.player2].filter(actor => actor && !actor.downed);
-    for (const z of state.zombies) {
-      z.hitFlash = Math.max(0, (z.hitFlash || 0) - dt);
-      if (z.dead) { z.deathTime = Math.max(0, (z.deathTime || 0) - dt); z.deathClock = (z.deathClock || 0) + dt; continue; }
+  function enemyTarget(enemy, players) {
+    const selected = players.find(player => player.id === enemy.targetId && !player.hidden);
+    if (selected) return selected;
+    const living = players.filter(player => !player.downed && !player.hidden);
+    const candidates = living.length ? living : players.filter(player => player.downed && !player.hidden);
+    return candidates.sort((a, b) => distance(enemy, a) - distance(enemy, b))[0] || null;
+  }
+
+  function moveEnemyAlongPath(enemy, goal, dt, speed) {
+    if (!goal) {
+      enemy.moving = false;
+      return;
+    }
+    enemy.pathTimer = Math.max(0, (enemy.pathTimer || 0) - dt);
+    if (enemy.pathTimer <= 0 || !Array.isArray(enemy.path)) {
+      enemy.path = findPath(state.map, enemy, goal, { gridSize: 16, radius: enemy.radius }) || [];
+      enemy.pathIndex = 0;
+      enemy.pathTimer = 0.4;
+    }
+    while (enemy.pathIndex < enemy.path.length
+      && distance(enemy, enemy.path[enemy.pathIndex]) < 8) enemy.pathIndex += 1;
+    const waypoint = enemy.path[enemy.pathIndex];
+    if (!waypoint) {
+      enemy.moving = distance(enemy, goal) > 24;
+      if (!enemy.moving && enemy.state === 'patrulha' && enemy.patrol.length) {
+        enemy.patrolIndex = (enemy.patrolIndex + 1) % enemy.patrol.length;
+        enemy.pathTimer = 0;
+      }
+      return;
+    }
+    const dx = waypoint.x - enemy.x;
+    const dy = waypoint.y - enemy.y;
+    const length = Math.hypot(dx, dy) || 1;
+    enemy.direction = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+    enemy.moving = true;
+    move(enemy, dx / length * speed * dt, dy / length * speed * dt);
+  }
+
+  function openInvestigatedLocker(enemy) {
+    if (!enemy.investigateObjectId) return;
+    const locker = state.map.objects.find(object => object.id === enemy.investigateObjectId);
+    if (!locker || distanceToRect(enemy.x, enemy.y, locker) > 40) return;
+    locker.open = true;
+    if (locker.spriteOpen) locker.sprite = locker.spriteOpen;
+    for (const player of [state.player, state.player2].filter(actor => actor?.hidden && actor.hidingObjectId === locker.id)) {
+      player.hidden = false;
+      player.hidingObjectId = null;
+      player.x = locker.x + locker.w + player.radius + 2;
+      player.y = locker.y + locker.h / 2;
+      dialog.textContent = 'O infectado encontrou o esconderijo.';
+      notifyNoise({ type: 'ruido', source: 'impact', radius: 128, x: player.x, y: player.y, position: { x: player.x, y: player.y }, room: state.room });
+    }
+    enemy.investigateObjectId = null;
+  }
+
+  function attackPlayer(enemy, target, type) {
+    const knockback = type.behaviors.includes('push') ? 24 : 10;
+    const hit = resolveEnemyHit(target, enemy, type.damage, knockback);
+    if (target.downed) {
+      target.bleedRemaining = hit.bleedRemaining;
+      target.bleedExpired = target.bleedRemaining === 0;
+      return;
+    }
+    target.health = hit.health;
+    target.hitFlash = 0.3;
+    target.stunTime = 0.3;
+    move(target, hit.push.x, hit.push.y);
+    if (hit.downed) {
+      target.downed = true;
+      target.bleedRemaining = state.enemyDefinition.survival.bleedSeconds;
+      target.bleedExpired = false;
+      target.hidden = false;
+      target.hidingObjectId = null;
+      target.pushing = null;
+      target.moving = false;
+      dialog.textContent = `${target.id === 'player2' ? 'J2' : 'J1'} CAÍDO — segure E junto do parceiro para reanimar.`;
+    }
+  }
+
+  function updateEnemies(dt) {
+    const players = [state.player, state.player2].filter(Boolean).map(player => ({
+      id: player.id, x: player.x, y: player.y, downed: player.downed,
+      hidden: player.hidden, running: player.running, noiseLevel: player.running ? 1 : 0,
+    }));
+    const obstacles = solidRects();
+    for (let index = 0; index < state.zombies.length; index += 1) {
+      let enemy = state.zombies[index];
+      const type = state.enemyDefinition.types[enemy.type] || state.enemyDefinition.types.comum;
+      if (enemy.dead || enemy.state === 'morto') {
+        const result = updateEnemyAI(enemy, dt, { definition: state.enemyDefinition, players, obstacles });
+        state.zombies[index] = result.enemy;
+        continue;
+      }
       const seenByLight = [state.player, state.player2].filter(Boolean)
-        .some(actor => flashlightSees(actor.flashlight, actor, z, state.time));
-      if (seenByLight && !z.lightSeen) runner?.lightSeen({ type: 'luz_vista', room: state.room, position: { x: z.x, y: z.y } });
-      z.lightSeen = seenByLight;
-      z.stunTime = Math.max(0, (z.stunTime || 0) - dt);
-      if (z.stunTime > 0 || targets.length === 0) continue;
-      const target = targets.reduce((a, b) => distance(a, z) < distance(b, z) ? a : b);
-      const dx = target.x - z.x, dy = target.y - z.y, d = Math.hypot(dx, dy);
-      z.direction = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
-      if (d > 28) { z.moving = true; move(z, dx / (d || 1) * (z.speed || 24) * dt, dy / (d || 1) * (z.speed || 24) * dt); }
-      else {
-        z.moving = false;
-        z.attackTimer = (z.attackTimer || 0) - dt;
-        if (z.attackTimer <= 0) {
-          const damage = applyDamage(target.health, 8);
-          target.health = damage.health;
-          target.hitFlash = .3;
-          target.stunTime = .3;
-          if (damage.downed) {
-            target.downed = true;
-            target.pushing = null;
-            target.moving = false;
-            dialog.textContent = `${target.id === 'player2' ? 'J2' : 'J1'} CAÍDO — sem resposta.`;
+        .some(actor => flashlightSees(actor.flashlight, actor, enemy, state.time));
+      if (seenByLight && !enemy.lightSeen) {
+        runner?.lightSeen({ type: 'luz_vista', room: state.room, position: { x: enemy.x, y: enemy.y } });
+      }
+      if (seenByLight) {
+        for (const actor of [state.player, state.player2].filter(Boolean)) {
+          if (flashlightSees(actor.flashlight, actor, enemy, state.time)) {
+            enemy = applyLight(enemy, {
+              x: actor.x, y: actor.y, radius: actor.flashlight.radius,
+              intensity: actor.flashlight.intensity,
+            }, state.enemyDefinition, dt);
           }
-          z.attackTimer = 1.2;
         }
+      }
+      enemy.lightSeen = seenByLight;
+      const result = updateEnemyAI(enemy, dt, {
+        definition: state.enemyDefinition,
+        players,
+        obstacles,
+      });
+      enemy = result.enemy;
+      state.zombies[index] = enemy;
+      if (result.screamed) {
+        audio.play('scream');
+        notifyNoise({
+          type: 'ruido', source: 'scream', radius: state.enemyDefinition.hearing.scream,
+          x: enemy.x, y: enemy.y, position: { x: enemy.x, y: enemy.y }, room: state.room,
+        });
+      }
+      if (enemy.dead || enemy.state === 'atordoado') continue;
+      const target = enemyTarget(enemy, [state.player, state.player2].filter(Boolean));
+      if (enemy.state === 'atacar' && target && distance(enemy, target) <= 38) {
+        enemy.moving = false;
+        if (enemy.attackTimer <= 0) {
+          enemy.attackTime = 0.42;
+          enemy.attackTimer = type.attackCooldown;
+          attackPlayer(enemy, target, type);
+        }
+        continue;
+      }
+      if (enemy.state === 'perseguir' && target) {
+        moveEnemyAlongPath(enemy, target, dt, enemy.speed || type.runSpeed);
+      } else if (enemy.state === 'investigar') {
+        openInvestigatedLocker(enemy);
+        moveEnemyAlongPath(enemy, enemy.lastKnown, dt, enemy.speed || type.walkSpeed);
+      } else if (enemy.state === 'patrulha' && enemy.patrol.length) {
+        moveEnemyAlongPath(enemy, enemy.patrol[enemy.patrolIndex % enemy.patrol.length], dt, enemy.speed || type.walkSpeed);
+      } else {
+        enemy.moving = false;
       }
     }
   }
@@ -800,7 +1180,7 @@ import { OrionNetwork } from './network-client.mjs';
     if (!inventoryContent) return;
     inventoryContent.replaceChildren();
     const actors = [state.player, onlineMode ? null : state.player2].filter(Boolean);
-    const hasLocalPartner = !!state.player2 && !onlineMode;
+    const hasLocalPartner = !!state.player2;
     for (const [playerIndex, actor] of actors.entries()) {
       const section = document.createElement('section');
       section.className = 'inventory-player';
@@ -816,7 +1196,11 @@ import { OrionNetwork } from './network-client.mjs';
         if (itemId) {
           const actions = document.createElement('span');
           actions.className = 'inventory-actions';
-          for (const [action, label] of [['use', 'Usar'], ['drop', 'Largar'], ['transfer', 'Entregar']]) {
+          const definition = state.itemDefinitions.items[itemId];
+          const availableActions = [['use', itemId === actor.equippedWeapon ? 'Equipado' : 'Usar']];
+          if (definition.category === 'common' && definition.throwable) availableActions.push(['throw', 'Arremessar']);
+          availableActions.push(['drop', 'Largar'], ['transfer', 'Entregar']);
+          for (const [action, label] of availableActions) {
             if (action === 'transfer' && !hasLocalPartner) continue;
             const button = document.createElement('button');
             button.type = 'button';
@@ -824,6 +1208,7 @@ import { OrionNetwork } from './network-client.mjs';
             button.dataset.action = action;
             button.dataset.player = String(playerIndex);
             button.dataset.slot = String(slot);
+            if (action === 'use' && itemId === actor.equippedWeapon) button.disabled = true;
             actions.append(button);
           }
           row.append(actions);
@@ -850,6 +1235,10 @@ import { OrionNetwork } from './network-client.mjs';
       flashlight.className = 'key-items';
       flashlight.textContent = `Lanterna: ${actor.flashlight.has ? (actor.flashlight.on ? 'ligada' : 'desligada') : 'não encontrada'}`;
       section.append(flashlight);
+      const weapon = document.createElement('p');
+      weapon.className = 'key-items';
+      weapon.textContent = `Arma equipada: ${state.itemDefinitions.items[actor.equippedWeapon]?.name || 'Punhos'}`;
+      section.append(weapon);
       inventoryContent.append(section);
     }
   }
@@ -861,14 +1250,31 @@ import { OrionNetwork } from './network-client.mjs';
     const actor = [state.player, onlineMode ? null : state.player2].filter(Boolean)[playerIndex];
     if (!actor) return;
     const action = button.dataset.action;
+    if (onlineMode) {
+      state.pendingIntents ||= [];
+      if (action === 'use') state.pendingIntents.push({ type: 'use', slot: Number(button.dataset.slot) });
+      if (action === 'drop' || action === 'throw') {
+        state.pendingIntents.push({ type: 'drop', slot: Number(button.dataset.slot) });
+      }
+      if (action === 'transfer') {
+        state.pendingIntents.push({ type: 'transfer', slot: Number(button.dataset.slot) });
+      }
+      if (action === 'transfer-key') {
+        state.pendingIntents.push({ type: 'transfer-key', itemId: button.dataset.item });
+      }
+      return;
+    }
     if (action === 'use') {
       const result = useInventoryItem(actor.inventory, Number(button.dataset.slot), actor, state.itemDefinitions.items);
       if (!result.ok) dialog.textContent = result.message;
       else {
         actor.inventory = result.inventory;
         actor.flashlight = result.actor.flashlight;
+        actor.equippedWeapon = result.actor.equippedWeapon || actor.equippedWeapon;
         dialog.textContent = result.message;
       }
+    } else if (action === 'throw') {
+      throwFromSlot(actor, Number(button.dataset.slot));
     } else if (action === 'drop') {
       const result = removeInventoryItem(actor.inventory, Number(button.dataset.slot));
       if (!result.ok) return;
@@ -912,12 +1318,13 @@ import { OrionNetwork } from './network-client.mjs';
 
   function syncUiLock() {
     state.uiLocked = !onlineMode && [
-      inventoryPanel, terminalPanel, codePanel, startPanel, shipMapPanel, gameOverPanel,
+      inventoryPanel, terminalPanel, codePanel, startPanel, shipMapPanel, gameOverPanel, gameMenuPanel,
     ].some(panel => panel && !panel.hidden);
   }
 
   function closePanel(panel) {
     if (panel) panel.hidden = true;
+    if (panel === gameMenuPanel) document.querySelector('#game-menu-toggle').setAttribute('aria-expanded', 'false');
     if (panel === codePanel) {
       state.pendingCodeDoor = null;
       state.pendingCodeActor = null;
@@ -940,11 +1347,30 @@ import { OrionNetwork } from './network-client.mjs';
     const lantern = state.itemDefinitions.items.lanterna;
     const seed = [...id].reduce((value, char) => Math.imul(value ^ char.charCodeAt(0), 16777619), 2166136261) >>> 0;
     return {
-      id, x, y, radius: PLAYER_COLLISION_RADIUS, direction: 'down', health: 100,
+      id, x, y, radius: PLAYER_COLLISION_RADIUS, direction: 'down', health: 100, maxHealth: 100,
       flashlight: createFlashlightState({ seed, radius: lantern.radius, flicker: lantern.flicker }),
+      equippedWeapon: 'punho', hidden: false, hidingObjectId: null,
+      downed: false, bleedRemaining: 0, bleedExpired: false, reviveProgress: 0,
       inventory: [null, null, null, null], keyItems: [], flashlightLatch: false,
       moving: false, running: false, crouch: false, attack: 0,
     };
+  }
+
+  function updateCamera(dt = 0, snap = false) {
+    if (!state.player || !state.map) return;
+    const viewWidth = canvas.width / CAMERA_ZOOM;
+    const viewHeight = canvas.height / CAMERA_ZOOM;
+    const targetX = clamp(state.player.x - viewWidth / 2, 0, Math.max(0, state.map.width - viewWidth));
+    const targetY = clamp(state.player.y - viewHeight / 2, 0, Math.max(0, state.map.height - viewHeight));
+    if (snap || !state.cameraInitialized) {
+      state.cameraX = targetX;
+      state.cameraY = targetY;
+      state.cameraInitialized = true;
+      return;
+    }
+    const follow = 1 - Math.exp(-10 * Math.max(0, dt));
+    state.cameraX += (targetX - state.cameraX) * follow;
+    state.cameraY += (targetY - state.cameraY) * follow;
   }
 
   async function loadRoom(id, {
@@ -978,7 +1404,6 @@ import { OrionNetwork } from './network-client.mjs';
     state.map = map;
     state.mapImage = await loadImage(mapImageUrl(map.image));
     applySectorLighting();
-    canvas.width = map.width; canvas.height = map.height;
     const configuredSpawn = spawnPoint === 'start' ? map.spawn?.start : map.spawn?.entry;
     const defaultEntry = entry || (transitRoute ? state.transit.entry : null)
       || (spawnPoint === 'start' ? configuredSpawn?.player1 || configuredSpawn?.player : configuredSpawn)
@@ -996,20 +1421,47 @@ import { OrionNetwork } from './network-client.mjs';
       state.player2 ||= createPlayer('player2', spawn2.x, spawn2.y);
       if (!preservePositions) state.player2 = relocateActor(state.player2, spawn2.x, spawn2.y);
     }
+    updateCamera(0, true);
     if (companion.actor && !localTwo) { companion.actor.x = spawn.x - 48; companion.actor.y = spawn.y + 24; }
-    state.zombies = savedRoom?.zombies ? JSON.parse(JSON.stringify(savedRoom.zombies)) : [];
+    state.zombies = onlineMode ? []
+      : savedRoom
+      ? JSON.parse(JSON.stringify(savedRoom.zombies || []))
+      : enemiesFromSpawns(id, state.spawnDefinition, state.enemyDefinition, localTwo ? 2 : 1);
     if (savedRoom) state.world.dropCounter = Math.max(state.world.dropCounter, Number(savedRoom.dropCounter) || 0);
     state.connectorArmed = false;
     // A primeira sala é carregada antes do EventRunner existir.
     // Nas transições seguintes, o evento de entrada é disparado normalmente.
-    if (!transitRoute) runner?.trigger('onEnterRoom', { room: id });
+    if (!transitRoute && !onlineMode) runner?.trigger('onEnterRoom', { room: id });
   }
 
   function drawActor(actor, sheet, meta, prefix) {
-    const animationTime = actor.dead && actor.deathClock != null ? actor.deathClock : state.time;
-    const f = frame(meta, prefix, actorAnimation(actor), actor.direction, animationTime);
-    const w = FRAME_W * SCALE, h = FRAME_H * SCALE;
-    ctx.drawImage(sheet, f.sx, f.sy, FRAME_W, FRAME_H, actor.x - w / 2, actor.y - h + 12, w, h);
+    const isPlayer = actor === state.player || actor === state.player2;
+    const animation = actorAnimation(actor);
+    const animationData = meta.animations[`${prefix}-${animation}-${actor.direction}`]
+      || meta.animations[`${prefix}-idle-down`];
+    let f;
+    if (!isPlayer && actor.riseTime > 0 && animation === 'death') {
+      const count = animationData.end - animationData.start + 1;
+      const elapsed = Math.max(0, 0.9 - actor.riseTime);
+      const offset = Math.min(count - 1, Math.floor(elapsed * animationData.frameRate));
+      const index = animationData.end - offset;
+      f = { sx: (index % meta.meta.columns) * FRAME_W, sy: Math.floor(index / meta.meta.columns) * FRAME_H };
+    } else {
+      f = frame(meta, prefix, animation, actor.direction, actor.dead ? actor.deathClock || 0 : state.time);
+    }
+    const scale = SCALE * (isPlayer ? 1 : actor.scale || 1);
+    const w = FRAME_W * scale, h = FRAME_H * scale;
+    ctx.save();
+    if (!isPlayer && actor.type === 'mutante') ctx.filter = 'hue-rotate(-18deg) saturate(1.25)';
+    else if (!isPlayer && actor.type === 'rastejante') ctx.filter = 'saturate(0.7)';
+    if (isPlayer && actor.downed) {
+      ctx.translate(actor.x, actor.y);
+      ctx.rotate(Math.PI / 2);
+      ctx.drawImage(sheet, f.sx, f.sy, FRAME_W, FRAME_H, -w / 2, -h + 12, w, h);
+    } else {
+      ctx.drawImage(sheet, f.sx, f.sy, FRAME_W, FRAME_H, actor.x - w / 2, actor.y - h + 12, w, h);
+    }
+    ctx.restore();
   }
 
   function drawDownedWarning(actor, label) {
@@ -1022,11 +1474,158 @@ import { OrionNetwork } from './network-client.mjs';
     ctx.fillText(`${label} CAÍDO`, actor.x, actor.y - 61);
   }
 
+  function setHudText(id, value) {
+    const element = document.querySelector(id);
+    if (element && element.textContent !== value) element.textContent = value;
+  }
+
+  function createHudSlots() {
+    const container = document.querySelector('#hud-inventory-slots');
+    container.replaceChildren();
+    for (let index = 0; index < 4; index += 1) {
+      const slot = document.createElement('button');
+      slot.type = 'button';
+      slot.className = 'hud-slot';
+      slot.dataset.slot = String(index);
+      slot.setAttribute('aria-label', `Abrir inventário, espaço ${index + 1}`);
+      slot.textContent = `${index + 1} · —`;
+      slot.addEventListener('click', () => {
+        inventoryPanel.hidden = false;
+        renderInventory();
+      });
+      container.append(slot);
+    }
+  }
+
+  function updateInterfaceHud() {
+    if (!state.player || !state.itemDefinitions) return;
+    const player = state.player;
+    const health = clamp(Math.round(Number(player.health) || 0), 0, 100);
+    const healthFill = document.querySelector('#hud-health-fill');
+    const healthTrack = healthFill.parentElement;
+    const healthWidth = `${health}%`;
+    if (healthFill.style.width !== healthWidth) healthFill.style.width = healthWidth;
+    healthTrack.setAttribute('aria-valuenow', String(health));
+    setHudText('#hud-health-text', `${health}${player.downed ? ' · CAÍDO' : ''}`);
+    setHudText('#hud-player-name', onlineMode ? 'VOCÊ · ORION-7' : 'TRIPULANTE · ORION-7');
+    const flashlight = player.flashlight?.has
+      ? player.flashlight.on ? (player.flashlight.intensity < 0.3 ? 'LUZ · FALHA' : 'LUZ · ON') : 'LUZ · OFF'
+      : 'LUZ · AUSENTE';
+    setHudText('#hud-flashlight', flashlight);
+    document.querySelector('#hud-flashlight').dataset.on = String(!!player.flashlight?.on);
+    setHudText('#hud-interaction', player.pushing ? 'E · EMPURRANDO' : 'E · INTERAGIR');
+
+    const itemData = state.itemDefinitions.items || {};
+    for (const slot of document.querySelectorAll('.hud-slot')) {
+      const index = Number(slot.dataset.slot);
+      const itemId = player.inventory?.[index];
+      const label = itemId ? itemData[itemId]?.name || itemId : '—';
+      const text = `${index + 1} · ${label}`;
+      if (slot.textContent !== text) slot.textContent = text;
+      slot.dataset.filled = String(!!itemId);
+      slot.title = itemId ? `${itemData[itemId]?.name || itemId} · abrir inventário` : 'Espaço vazio';
+    }
+    const keyItems = player.keyItems || [];
+    setHudText('#hud-key-items', keyItems.length
+      ? `CHAVES · ${keyItems.map(item => itemData[item]?.name || item).join(', ')}`
+      : 'CHAVES · —');
+    setHudText('#hud-sector', `${sectorName().toUpperCase()} · ENERGIA ${powerState(state.power, sectorForMap(state.power, state.room)).toUpperCase()}`);
+
+    const needs = [];
+    const threshold = Number(state.uiMessages?.hud?.criticalNeedThreshold) || 20;
+    for (const [key, label] of [['hunger', 'FOME'], ['thirst', 'SEDE']]) {
+      if (Number(player.stats?.[key] ?? state.stats?.[key]) <= threshold) {
+        needs.push(`${label} CRÍTICA`);
+      }
+    }
+    if (Number(player.stats?.fatigue ?? state.stats?.fatigue) >= 100 - threshold) needs.push('FADIGA CRÍTICA');
+    const needElement = document.querySelector('#hud-need-alerts');
+    needElement.hidden = needs.length === 0;
+    setHudText('#hud-need-alerts', needs.join(' · '));
+
+    const partner = onlineMode ? state.onlinePartner : state.player2 || companion.actor;
+    const partnerHud = document.querySelector('#partner-hud');
+    partnerHud.hidden = !partner || (!onlineMode && !state.player2 && !companion.actor);
+    document.querySelector('#quick-signals').hidden = !onlineMode;
+    if (partner) {
+      setHudText('#hud-partner-name', String(partner.name || (onlineMode ? 'PARCEIRO' : 'ACOMPANHANTE')).toUpperCase());
+      const partnerHealth = clamp(Math.round(Number(partner.health) || 0), 0, 100);
+      setHudText('#hud-partner-health', `${partnerHealth}${partner.downed ? ' · CAÍDO' : ''}`);
+      const fill = document.querySelector('#hud-partner-fill');
+      const fillWidth = `${partnerHealth}%`;
+      if (fill.style.width !== fillWidth) fill.style.width = fillWidth;
+      if (!onlineMode || (partner.connected && partner.room === state.room)) {
+        const dx = partner.x - player.x;
+        const dy = partner.y - player.y;
+        const angle = (Math.atan2(dy, dx) + Math.PI * 2) % (Math.PI * 2);
+        const arrows = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
+        const arrow = arrows[Math.round(angle / (Math.PI / 4)) % 8];
+        setHudText('#hud-partner-direction', `${arrow} ${Math.round(Math.hypot(dx, dy) / 32)} CÉLULAS`);
+      } else {
+        setHudText('#hud-partner-direction', partner.connected ? `→ ${partner.room || 'OUTRA SALA'}` : 'SEM SINAL · AGUARDANDO');
+      }
+    }
+
+    objectiveArrow.hidden = !state.objective || !state.objectiveRoom || state.objectiveRoom === state.room;
+    if (!objectiveArrow.hidden) {
+      const connector = state.navigation?.rooms?.[state.room]?.connector;
+      if (connector) {
+        const dx = connector.x + connector.w / 2 - player.x;
+        const dy = connector.y + connector.h / 2 - player.y;
+        const direction = (Math.atan2(dy, dx) + Math.PI * 2) % (Math.PI * 2);
+        const arrows = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
+        objectiveArrow.textContent = arrows[Math.round(direction / (Math.PI / 4)) % 8];
+        objectiveArrow.setAttribute('aria-label', `Direção para o conector de ${state.room}`);
+      }
+    }
+    if (state.objectiveText !== state.objective) {
+      state.objectiveText = state.objective;
+      objectiveText.textContent = state.objective || 'Aguardando instruções…';
+      setHudText('#objective-primary-list', state.objective || 'Nenhum objetivo ativo.');
+    }
+    const optionalList = document.querySelector('#objective-optional-list');
+    const optionalObjectives = Array.isArray(state.optionalObjectives) ? state.optionalObjectives : [];
+    const optionalKey = optionalObjectives.join('|');
+    if (state.hudCache.optionalObjectives !== optionalKey) {
+      state.hudCache.optionalObjectives = optionalKey;
+      optionalList.replaceChildren();
+      if (optionalObjectives.length) {
+        for (const optional of optionalObjectives) {
+          const item = document.createElement('li');
+          item.textContent = optional;
+          optionalList.append(item);
+        }
+      } else {
+        const item = document.createElement('li');
+        item.textContent = 'Nenhum objetivo opcional.';
+        optionalList.append(item);
+      }
+    }
+
+    const power = currentPowerState();
+    const playerStatus = `${onlineMode ? 'VOCÊ' : 'J1'} · VIDA ${health}% · ${player.inventory.filter(Boolean).length}/4 SLOTS`;
+    const partnerStatus = partner
+      ? ` · ${partner.name || 'PARCEIRO'} ${Math.round(Number(partner.health) || 0)}%${onlineMode && !partner.connected ? ' · OFFLINE' : ''}`
+      : '';
+    const statusText = onlineMode
+      ? `SALA ${network?.room || '—'} · ${state.networkStatus} · ${playerStatus}${partnerStatus}`
+      : `ORION-7 · ${state.room} · ${sectorName()} (${power}) · ${playerStatus}${partnerStatus}`;
+    setHudText('#status', statusText);
+    const alertLevel = Math.max(0, ...state.zombies.map(enemy => Number(enemy.alert) || 0));
+    interfaceUi?.setInterference(alertLevel);
+  }
+
   function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const shakeX = state.cameraShake > 0 ? (Math.random() - .5) * state.cameraStrength : 0;
-    const shakeY = state.cameraShake > 0 ? (Math.random() - .5) * state.cameraStrength : 0;
-    ctx.save(); ctx.translate(shakeX, shakeY);
+    ctx.imageSmoothingEnabled = false;
+    const shakeX = state.cameraShake > 0 ? Math.sin(state.time * 47) * state.cameraStrength * 0.5 : 0;
+    const shakeY = state.cameraShake > 0 ? Math.cos(state.time * 53) * state.cameraStrength * 0.5 : 0;
+    const mapOffsetX = Math.max(0, (canvas.width - state.map.width * CAMERA_ZOOM) / 2);
+    const mapOffsetY = Math.max(0, (canvas.height - state.map.height * CAMERA_ZOOM) / 2);
+    ctx.save();
+    ctx.translate(shakeX + mapOffsetX, shakeY + mapOffsetY);
+    ctx.scale(CAMERA_ZOOM, CAMERA_ZOOM);
+    ctx.translate(-state.cameraX, -state.cameraY);
     ctx.drawImage(state.mapImage, 0, 0, state.map.width, state.map.height);
     const objects = [...(state.map.objects || [])].sort((a, b) => (a.y + a.h) - (b.y + b.h));
     for (const object of objects) {
@@ -1040,35 +1639,89 @@ import { OrionNetwork } from './network-client.mjs';
         if (sprite) FurnitureAtlas.draw(ctx, sprite, object);
       }
     }
-    for (const z of state.zombies) drawActor(z, sheets.zombie, sheets.zombieMeta, 'zombie');
-    drawActor(state.player, sheets.player, sheets.playerMeta, 'player');
-    drawDownedWarning(state.player, 'J1');
+    for (const z of state.zombies) if (!z.hidden) drawActor(z, sheets.zombie, sheets.zombieMeta, 'zombie');
+    if (params.get('debug') === '1' && !onlineMode) drawEnemyDebugOverlay();
+    if (state.player) {
+      drawActor(state.player, sheets.player, sheets.playerMeta, 'player');
+      drawDownedWarning(state.player, 'J1');
+    }
     if (state.player2) {
       drawActor(state.player2, sheets.player, sheets.playerMeta, 'player');
       drawDownedWarning(state.player2, 'J2');
     }
+
+    function drawEnemyDebugOverlay() {
+      for (const enemy of state.zombies) {
+        if (enemy.dead) continue;
+        const type = state.enemyDefinition.types[enemy.type];
+        ctx.save();
+        ctx.strokeStyle = enemy.state === 'perseguir' ? '#ff4c4c' : '#f7c65a';
+        ctx.fillStyle = '#fff';
+        ctx.globalAlpha = 0.75;
+        ctx.beginPath();
+        ctx.arc(enemy.x, enemy.y, type.visionRadius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.setLineDash([5, 4]);
+        ctx.arc(enemy.x, enemy.y, enemy.hearingRadius || 90, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(enemy.x, enemy.y);
+        for (const point of enemy.path || []) ctx.lineTo(point.x, point.y);
+        ctx.strokeStyle = '#6de0ff';
+        ctx.stroke();
+        ctx.font = '12px monospace';
+        ctx.fillText(`${enemy.type} ${enemy.state} ${enemy.alert.toFixed(2)}`, enemy.x + 12, enemy.y - 12);
+        ctx.restore();
+      }
+    }
     if (companion.actor && !localTwo) drawActor(companion.actor, sheets.player, sheets.playerMeta, 'player');
-    lighting.draw(ctx, [state.player, state.player2].filter(Boolean), state.time);
     ctx.restore();
-    if (state.objective && state.room !== state.objectiveRoom) { ctx.fillStyle = '#f4d39a'; ctx.font = 'bold 24px system-ui'; ctx.fillText('➜', canvas.width - 42, canvas.height / 2); }
+    const visiblePlayers = [state.player, state.player2].filter(Boolean).map(player => ({
+      ...player,
+      x: (player.x - state.cameraX) * CAMERA_ZOOM + mapOffsetX,
+      y: (player.y - state.cameraY) * CAMERA_ZOOM + mapOffsetY,
+      flashlight: player.flashlight
+        ? { ...player.flashlight, renderRadius: (player.flashlight.renderRadius || 0) * CAMERA_ZOOM }
+        : player.flashlight,
+    }));
+    ctx.save();
+    ctx.translate(shakeX, shakeY);
+    lighting.draw(ctx, visiblePlayers, state.time);
+    ctx.restore();
     if (!localTwo && companion.messageTime > 0) dialog.textContent = `COMPANHEIRO: ${companion.message}`;
-    const playerOneStatus = `J1 ${state.player.downed ? 'CAÍDO' : `vida ${Math.round(state.player.health)}`} · itens ${state.player.inventory.filter(Boolean).length}/4`;
-    const playerTwoStatus = state.player2
-      ? ` · J2 ${state.player2.downed ? 'CAÍDO' : `vida ${Math.round(state.player2.health)}`} · itens ${state.player2.inventory.filter(Boolean).length}/4`
-      : '';
-    const power = currentPowerState();
-    status.textContent = `Orion-7 · ${state.room} · ${sectorName()} (${power}) · ${playerOneStatus}${playerTwoStatus}`;
-    const keyNames = actor => actor?.keyItems.map(id => state.itemDefinitions.items[id]?.name || id).join(', ') || 'nenhum';
-    const keyHud = document.querySelector('#key-items-hud');
-    if (keyHud) keyHud.textContent = `Itens-chave J1: ${keyNames(state.player)}${state.player2 && !onlineMode ? ` · J2: ${keyNames(state.player2)}` : ''}`;
   }
 
   const audio = new AudioBus(window.AudioContext || window.webkitAudioContext);
-  const lighting = new LightingSystem(1024, 800);
+  const lighting = new LightingSystem(canvas.width, canvas.height);
   const companion = new CompanionSystem();
   const sheets = {};
   let runner;
-  let network = null;
+  let   network = null;
+  let wakeLock = null;
+
+  async function activateMobilePlay() {
+    try {
+      await audio.ensure();
+    } catch (error) {
+      console.error('Falha ao ativar áudio.', error);
+    }
+    if (screen.orientation?.lock) {
+      screen.orientation.lock('landscape').catch(error => console.info('Orientação paisagem indisponível.', error));
+    }
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(error => console.info('Tela cheia indisponível.', error));
+    }
+    if (navigator.wakeLock?.request && !wakeLock) {
+      try {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      } catch (error) {
+        console.info('Wake Lock indisponível.', error);
+      }
+    }
+  }
 
   function setupRunner(definition) {
     runner = new EventRunner(definition, {
@@ -1077,14 +1730,41 @@ import { OrionNetwork } from './network-client.mjs';
       flashlight: { set: step => configureFlashlights(step) },
       camera: { shake: (strength, duration) => { state.cameraShake = duration; state.cameraStrength = strength; } },
       input: { lock: value => { state.inputLocked = value; }, isLocked: () => state.inputLocked },
-      objective: { set: (text, room) => { state.objective = text; state.objectiveRoom = room; objective.textContent = text; } },
-      dialog: { show: (speaker, text) => { dialog.textContent = speaker ? `${speaker}: ${text}` : text; }, hint: text => { hint.textContent = text; hint.classList.add('visible'); setTimeout(() => hint.classList.remove('visible'), 3500); } },
-      spawn: step => { if (step.room === state.room) state.zombies.push({ x: step.x, y: step.y, radius: 18, direction: 'down', moving: false, health: 100, speed: step.speed || 24 }); },
+      objective: { set: (text, room) => {
+        state.objective = text;
+        state.objectiveRoom = room;
+        objectiveText.textContent = text;
+        document.querySelector('#objective-primary-list').textContent = text || 'Nenhum objetivo ativo.';
+      } },
+      dialog: {
+        show: (speaker, text) => interfaceUi.enqueue({
+          text,
+          speaker,
+          channel: 'ORION-7 · CANAL INTERNO',
+          category: 'communication',
+          mode: speaker?.toLowerCase().includes('transmissão automática') ? 'radio' : 'subtitle',
+          portrait: !speaker?.toLowerCase().includes('transmissão automática'),
+          priority: speaker?.toLowerCase().includes('transmissão automática') ? 95 : 45,
+        }),
+        hint: text => interfaceUi.enqueue({ text, category: 'information', mode: 'subtitle', duration: 3.5 }),
+      },
+      spawn: step => {
+        if (step.room !== state.room) return;
+        const type = state.enemyDefinition.types[step.type] ? step.type : 'comum';
+        const enemy = createEnemy({
+          id: step.id || `event-${state.room}-${state.zombies.length + 1}`,
+          type, x: step.x, y: step.y,
+          speed: step.speed,
+          initialState: step.initialState || 'investigar',
+          patrol: step.patrol || [],
+        }, state.enemyDefinition, state.room);
+        state.zombies.push(enemy);
+      },
       companion: { command: step => companion.command(step) },
       flags: { changed: (name) => { if (name === 'chapter1Complete') network?.storyComplete(); } }, allowSkip: () => true,
       log: console.warn,
     }, { storageKey: 'sobreviva.orion.flags', storage: window.localStorage });
-    if (!localTwo) companion.create(state.player);
+    if (!localTwo && !onlineMode) companion.create(state.player);
     if (onlineMode) {
       // O estado da história online pertence à sala, não ao localStorage de cada navegador.
       delete runner.flags.introDone;
@@ -1146,7 +1826,8 @@ import { OrionNetwork } from './network-client.mjs';
     startPanel.hidden = true;
     gameOverPanel.hidden = true;
     shipMapPanel.hidden = true;
-    objective.textContent = '';
+    objectiveText.textContent = '';
+    document.querySelector('#objective-primary-list').textContent = 'Nenhum objetivo ativo.';
     if (runner) {
       runner.flags = {};
       runner.queue = null;
@@ -1188,7 +1869,8 @@ import { OrionNetwork } from './network-client.mjs';
       if (!runner.flags.introDone && !onlineMode) delete runner.flags['event:prologue-start'];
       runner.saveFlags();
     }
-    objective.textContent = state.objective;
+    objectiveText.textContent = state.objective || '';
+    document.querySelector('#objective-primary-list').textContent = state.objective || 'Nenhum objetivo ativo.';
     startPanel.hidden = true;
     state.gameActive = true;
     state.gameOver = false;
@@ -1197,7 +1879,7 @@ import { OrionNetwork } from './network-client.mjs';
       entry: { x: state.player.x, y: state.player.y },
       preservePositions: true,
     }).then(() => {
-      if (state.objective) objective.textContent = state.objective;
+      if (state.objective) objectiveText.textContent = state.objective;
       if (!runner.flags.introDone && !onlineMode) runner.trigger('onStart');
       syncUiLock();
       persistGame();
@@ -1226,19 +1908,143 @@ import { OrionNetwork } from './network-client.mjs';
     persistGame();
   }
 
+  function createSessionToken() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = [...bytes].map(value => value.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+
+  async function applyOnlineSnapshot(message) {
+    if (!message.player || message.playerId !== network?.playerId) return;
+    if (message.mapId && message.mapId !== state.room) {
+      await loadRoom(message.mapId, {
+        entry: { x: message.player.x, y: message.player.y },
+        preservePositions: true,
+      });
+    }
+    if (!state.player) state.player = createPlayer(message.playerId, message.player.x, message.player.y);
+    Object.assign(state.player, message.player);
+    state.player.id = message.playerId;
+    state.onlinePartner = (message.players || []).find(player => player.id !== message.playerId) || null;
+    state.player2 = state.onlinePartner?.connected && state.onlinePartner?.room === state.room
+      ? Object.assign(
+        state.player2 || createPlayer(state.onlinePartner.id, state.onlinePartner.x, state.onlinePartner.y),
+        state.onlinePartner,
+      )
+      : null;
+    state.onlineDestinations = message.destinations || [];
+    if (state.map && Array.isArray(message.objects)) {
+      state.map.objects = message.objects;
+      state.world.rooms[state.room] ||= {};
+      state.world.rooms[state.room].objects = message.objects;
+    }
+    if (message.power) state.power = createPowerGrid(state.powerDefinition, message.power);
+    if (typeof message.objective === 'string') {
+      state.objective = message.objective;
+      objectiveText.textContent = message.objective || '';
+      document.querySelector('#objective-primary-list').textContent = message.objective || 'Nenhum objetivo ativo.';
+    }
+    state.inputLocked = !!message.inputLocked;
+    if (message.paused) dialog.textContent = 'Partida pausada: aguardando o parceiro reconectar.';
+    else if (dialog.textContent.startsWith('Partida pausada:')) dialog.textContent = '';
+    for (const output of message.eventOutput || []) {
+      if (output.type === 'event') {
+        const eventStep = output.step;
+        if (eventStep.type === 'lights') lighting.set(eventStep);
+        else if (eventStep.type === 'sfx') audio.play(eventStep.name);
+        else if (eventStep.type === 'alarm') audio.setAlarm(eventStep.enabled);
+        else if (eventStep.type === 'ventilation') audio.setVentilation(eventStep.level);
+        else if (eventStep.type === 'cameraShake') {
+          state.cameraShake = eventStep.duration || 0.4;
+          state.cameraStrength = eventStep.strength || 2;
+        }
+      } else {
+        const speaker = output.speaker || '';
+        const automatic = speaker.toLowerCase().includes('transmissão automática');
+        interfaceUi.enqueue({
+          text: output.text || '',
+          speaker,
+          channel: automatic ? 'ORION-7 · CANAL AUTOMÁTICO' : 'ORION-7 · CANAL INTERNO',
+          category: 'communication',
+          mode: automatic ? 'radio' : speaker.toLowerCase().includes('companheiro') ? 'radio' : 'subtitle',
+          portrait: !automatic,
+          priority: automatic ? 95 : 45,
+        });
+        if (output.type === 'pa') state.inputLocked = true;
+      }
+    }
+    for (const entry of message.messages || []) {
+      if (entry.playerId !== message.playerId) continue;
+      if (entry.type === 'flashlightFailure') {
+        audio.play('flashlight-failure');
+      } else if (entry.terminal) {
+        document.querySelector('#terminal-title').textContent = entry.terminal.title || 'Terminal';
+        document.querySelector('#terminal-text').textContent = entry.terminal.text || '';
+        terminalPanel.hidden = false;
+        syncUiLock();
+      } else if (entry.text) {
+        interfaceUi.enqueue({
+          text: entry.text,
+          category: interfaceUi.categoryFor(entry.text),
+          mode: 'notice',
+        });
+        if (entry.text.toLowerCase().includes('codigo')) codePanel.hidden = false;
+      }
+    }
+    if (!inventoryPanel.hidden) renderInventory();
+    if (!state.onlineDestinations.length) {
+      state.lastDestinationPromptKey = null;
+    } else {
+      const promptKey = `${state.room}:${state.onlineDestinations.map(route => route.id).join(',')}`;
+      if (!message.paused && state.lastDestinationPromptKey !== promptKey) {
+        state.lastDestinationPromptKey = promptKey;
+        openShipMap();
+      }
+    }
+  }
+
   async function boot() {
-    const [definition, playerMeta, zombieMeta, playerSheet, zombieSheet, atlas, powerDefinition, itemDefinitions, terminalDefinitions, navigation] = await Promise.all([
+    const [definition, playerMeta, zombieMeta, playerSheet, zombieSheet, atlas, powerDefinition, itemDefinitions, terminalDefinitions, navigation, enemyDefinition, spawnDefinition, uiMessages] = await Promise.all([
       loadJson(dataUrl(DATA_FILES.events)), loadJson(spriteUrl(SPRITE_FILES.playerMeta)), loadJson(spriteUrl(SPRITE_FILES.zombieMeta)),
       loadImage(spriteUrl(SPRITE_FILES.playerImage)), loadImage(spriteUrl(SPRITE_FILES.zombieImage)),
       FurnitureAtlas.load(spriteUrl(SPRITE_FILES.objectAtlasMeta)),
       loadJson(dataUrl(DATA_FILES.sectors)), loadJson(dataUrl(DATA_FILES.items)),
       loadJson(dataUrl(DATA_FILES.terminals)), loadJson(dataUrl(DATA_FILES.navigation)),
+      loadJson(dataUrl(DATA_FILES.enemies)), loadJson(dataUrl(DATA_FILES.spawns)),
+      loadJson(dataUrl(DATA_FILES.uiMessages)),
     ]);
+    state.uiMessages = uiMessages;
+    interfaceUi = new OrionInterface({
+      notice: document.querySelector('#notice-card'),
+      noticeIcon: document.querySelector('#notice-icon'),
+      noticeLabel: document.querySelector('#notice-label'),
+      noticeText: document.querySelector('#notice-text'),
+      radio: document.querySelector('#radio-panel'),
+      radioChannel: document.querySelector('#radio-channel'),
+      radioName: document.querySelector('#radio-name'),
+      radioText: document.querySelector('#radio-text'),
+      radioPortrait: document.querySelector('#radio-portrait'),
+      subtitle: document.querySelector('#subtitle-panel'),
+      subtitleText: document.querySelector('#subtitle-text'),
+    }, uiMessages);
+    interfaceUi.setPortrait(playerSheet, playerMeta);
+    createHudSlots();
+    document.body.classList.toggle('debug-ui', params.get('debug') === '1');
+    if (localTwo) {
+      document.querySelector('#controls-hint').textContent =
+        'J1: WASD/E/ESPAÇO/SHIFT/C/F · J2: IJKL/UOPM/N';
+    }
     state.powerDefinition = powerDefinition;
     state.power = createPowerGrid(powerDefinition);
     state.itemDefinitions = itemDefinitions;
     state.terminalDefinitions = terminalDefinitions;
     state.navigation = navigation;
+    state.enemyDefinition = enemyDefinition;
+    state.spawnDefinition = spawnDefinition;
     sheets.playerMeta = playerMeta; sheets.zombieMeta = zombieMeta; sheets.player = playerSheet; sheets.zombie = zombieSheet;
     state.atlas = atlas;
     await loadRoom(navigation.startRoom);
@@ -1270,55 +2076,116 @@ import { OrionNetwork } from './network-client.mjs';
     }
     document.querySelector('#skip-prologue').disabled = false;
     if (onlineMode) {
-      network = new OrionNetwork(params.get('ws') || `ws://${location.hostname || 'localhost'}:8080`, {
-        status: text => { status.textContent = `Online: ${text}`; },
+      const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = params.get('ws') || `${wsProtocol}//${location.host}`;
+      const requestedRoom = params.get('room');
+      const tokenKey = requestedRoom ? `sobreviva.orion.token.${requestedRoom}` : null;
+      let savedToken = null;
+      try {
+        savedToken = tokenKey ? localStorage.getItem(tokenKey) : null;
+      } catch (error) {
+        console.error('Falha ao ler o token da sala; a reconexão após recarregar ficará indisponível.', error);
+      }
+      const sessionToken = savedToken || createSessionToken();
+      network = new OrionNetwork(wsUrl, {
+        status: text => { state.networkStatus = `Online: ${text}`; },
+        welcome: welcome => {
+          try {
+            localStorage.setItem(`sobreviva.orion.token.${welcome.room}`, welcome.token);
+          } catch (error) {
+            console.error('Falha ao salvar o token da sala.', error);
+          }
+          const nextUrl = new URL(location.href);
+          nextUrl.searchParams.set('online', '1');
+          nextUrl.searchParams.set('room', welcome.room);
+          nextUrl.searchParams.delete('action');
+          history.replaceState(null, '', nextUrl);
+          const shareLink = document.querySelector('#online-share');
+          shareLink.href = nextUrl.href;
+          shareLink.textContent = `Sala ${welcome.room} · link`;
+          shareLink.hidden = false;
+          state.networkStatus = `Sala ${welcome.room} · Compartilhe: ${location.href}`;
+        },
+        error: text => { dialog.textContent = text; },
         message: message => {
-          if (message.type === 'welcome') status.textContent = `Sala ${message.room} · jogador ${message.playerId}`;
-          if (message.type === 'story') {
-            if (message.action === 'start' && state.room === 'alojamentos') runner.trigger('onStart');
-            if (message.action === 'room' && message.room) {
-              if (message.room === 'ponte') dialog.textContent = 'Acesso negado: energia principal offline';
-              else if (state.room !== message.room) loadRoom(message.room);
-            }
-            if (message.action === 'complete') runner.flags.chapter1Complete = true;
+          if (message.type === 'snapshot') applyOnlineSnapshot(message)
+            .catch(error => { console.error('Falha ao aplicar snapshot online.', error); });
+          if (message.type === 'partner' && !message.connected) {
+            dialog.textContent = 'Partida pausada: aguardando o parceiro reconectar.';
           }
-          if (message.type === 'snapshot') {
-            for (const remote of message.players || []) if (remote.id !== network?.playerId) {
-              if (!state.player2) state.player2 = createPlayer(remote.id, remote.x, remote.y);
-              Object.assign(state.player2, remote);
-            }
-          }
-          if (message.type === 'story' && message.action === 'accessDenied') {
-            dialog.textContent = 'Acesso negado: energia principal offline';
+          if (message.type === 'signal') {
+            const text = uiMessages.quickSignals[message.signal];
+            if (text) interfaceUi.enqueue({
+              id: 'quickSignal',
+              text: `${String(message.name || 'PARCEIRO').toUpperCase()} · ${text}`,
+              category: 'communication',
+              mode: 'notice',
+              priority: 65,
+            });
           }
         }
       });
-      network.connect(params.get('room') ? 'join' : 'create', params.get('room'));
+      network.connect(requestedRoom ? 'join' : (params.get('action') === 'join' ? 'join' : 'create'),
+        requestedRoom, sessionToken);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          network?.reconnectIfNeeded();
+          if (wakeLock === null) activateMobilePlay();
+        }
+      });
     }
     loading.classList.add('ready'); requestAnimationFrame(loop);
   }
 
   function loop(now) {
     const dt = Math.min(.05, (now - (state.last || now)) / 1000); state.last = now; state.time += dt;
+    interfaceUi.update(dt);
+    state.hudUpdateElapsed += dt;
+    if (state.hudUpdateElapsed >= 0.1) {
+      state.hudUpdateElapsed %= 0.1;
+      updateInterfaceHud();
+    }
     state.accessDeniedCooldown = Math.max(0, state.accessDeniedCooldown - dt);
     const gamepads = navigator.getGamepads?.() || [];
-    const p1Command = mergeCommands(keyboardCommand(keys), gamepadCommand(gamepadAt(gamepads, 0)));
+    const touchCommand = { x: state.touchVector.x, y: state.touchVector.y };
+    const p1Command = mergeCommands(
+      mergeCommands(keyboardCommand(keys), touchCommand),
+      gamepadCommand(gamepadAt(gamepads, 0)),
+    );
     const acceptsInput = state.gameActive && !state.gameOver && !state.transitioning
-      && !state.inputLocked && !state.uiLocked;
-    if (acceptsInput) {
+      && !state.inputLocked && (onlineMode
+        ? shipMapPanel.hidden && terminalPanel.hidden && codePanel.hidden
+        : !state.uiLocked);
+    if (acceptsInput && !onlineMode) {
       updateActor(state.player, p1Command, dt);
       if (state.player2 && !onlineMode) {
         updateActor(state.player2, mergeCommands(keyboardCommand(keys, 1), gamepadCommand(gamepadAt(gamepads, 1))), dt);
       }
     }
-    if (network) network.input({
-      up: acceptsInput && p1Command.y < 0,
-      down: acceptsInput && p1Command.y > 0,
-      left: acceptsInput && p1Command.x < 0,
-      right: acceptsInput && p1Command.x > 0,
-      run: acceptsInput && p1Command.run,
-    });
-    for (const actor of [state.player, state.player2].filter(Boolean)) {
+    if (network) {
+      state.networkInputTime += dt;
+      if (state.networkInputTime >= 1 / 30) {
+        state.networkInputTime %= 1 / 30;
+        network.input({
+          x: acceptsInput ? p1Command.x : 0,
+          y: acceptsInput ? p1Command.y : 0,
+          interact: acceptsInput && p1Command.interact,
+          attack: acceptsInput && p1Command.attack,
+          run: acceptsInput && p1Command.run,
+          crouch: acceptsInput && p1Command.crouch,
+          flashlight: acceptsInput && p1Command.flashlight,
+          hide: acceptsInput && p1Command.hide,
+          throw: acceptsInput && p1Command.throw,
+          travel: state.pendingTravel,
+          code: state.pendingDoorCode,
+          intents: state.pendingIntents || [],
+        });
+        state.pendingTravel = null;
+        if (state.pendingDoorCode && p1Command.interact) state.pendingDoorCode = '';
+        state.pendingIntents = [];
+      }
+    }
+    if (!onlineMode) for (const actor of [state.player, state.player2].filter(Boolean)) {
       const result = updateFlashlight(actor.flashlight, dt, {
         instability: sectorFlashlightInstability(),
         forceFailure: !!actor.flashlight.forceFailurePending,
@@ -1329,9 +2196,9 @@ import { OrionNetwork } from './network-client.mjs';
       if (actor.flashlight.on) actor.flashlight.forceFailurePending = false;
       actor.flashlight.renderRadius = flashlightRadius(actor.flashlight, state.time);
     }
-    if (companion.actor && !localTwo && acceptsInput) companion.update(dt, state.player, (a, dx, dy) => move(a, dx, dy));
-    if (state.gameActive && !state.gameOver && !state.uiLocked) {
-      updateZombies(dt);
+    if (companion.actor && !localTwo && !onlineMode && acceptsInput) companion.update(dt, state.player, (a, dx, dy) => move(a, dx, dy));
+    if (!onlineMode && state.gameActive && !state.gameOver && !state.uiLocked) {
+      updateEnemies(dt);
       updateButtons(dt);
       runner.update(dt);
       runner.timer({ time: state.time, room: state.room });
@@ -1339,8 +2206,8 @@ import { OrionNetwork } from './network-client.mjs';
     lighting.update(dt);
     state.cameraShake = Math.max(0, state.cameraShake - dt);
     transitionIfNeeded();
-    updateConnector();
-    if (state.gameActive && !state.transit) {
+    if (!onlineMode) updateConnector();
+    if (!onlineMode && state.gameActive && !state.transit) {
       state.autosaveElapsed += dt;
       if (state.autosaveElapsed >= 10) {
         state.autosaveElapsed %= 10;
@@ -1348,7 +2215,13 @@ import { OrionNetwork } from './network-client.mjs';
       }
     }
     const activeActors = [state.player, state.player2].filter(Boolean);
-    if (allPlayersDowned(activeActors)) showGameOver();
+    if (!onlineMode) {
+      for (const actor of activeActors) {
+        if (actor.downed) Object.assign(actor, advanceBleed(actor, dt, state.enemyDefinition.survival.bleedSeconds));
+      }
+      if (allPlayersDowned(activeActors) || activeActors.some(actor => actor.bleedExpired)) showGameOver();
+    }
+    updateCamera(dt);
     draw();
     requestAnimationFrame(loop);
   }
@@ -1357,25 +2230,99 @@ import { OrionNetwork } from './network-client.mjs';
     const k = e.key.toLowerCase();
     keys.add(k);
     if (k === 'escape') {
-      const active = [codePanel, terminalPanel, inventoryPanel].find(panel => panel && !panel.hidden);
+      const active = [gameMenuPanel, codePanel, terminalPanel, inventoryPanel].find(panel => panel && !panel.hidden);
       if (active) closePanel(active);
       else runner?.skip();
     }
     if (k === 'e' || k === ' ') e.preventDefault();
   });
   window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+  document.addEventListener('pointerdown', activateMobilePlay, { once: true });
   document.querySelectorAll('[data-key]').forEach(button => {
     const key = button.dataset.key;
     const down = event => { event.preventDefault(); keys.add(key); };
     const up = event => { event.preventDefault(); keys.delete(key); };
     button.addEventListener('pointerdown', down); button.addEventListener('pointerup', up); button.addEventListener('pointercancel', up); button.addEventListener('pointerleave', up);
   });
+  const virtualStick = document.querySelector('#virtual-stick');
+  const stickThumb = document.querySelector('#virtual-stick-thumb');
+  function updateVirtualStick(event) {
+    const bounds = virtualStick.getBoundingClientRect();
+    const radius = Math.max(1, Math.min(bounds.width, bounds.height) / 2 - 12);
+    let x = (event.clientX - (bounds.left + bounds.width / 2)) / radius;
+    let y = (event.clientY - (bounds.top + bounds.height / 2)) / radius;
+    const magnitude = Math.hypot(x, y);
+    if (magnitude > 1) { x /= magnitude; y /= magnitude; }
+    if (Math.hypot(x, y) < 0.18) x = y = 0;
+    state.touchVector = { x, y };
+    stickThumb.style.transform = `translate(calc(-50% + ${x * radius}px), calc(-50% + ${y * radius}px))`;
+  }
+  virtualStick?.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    virtualStick.setPointerCapture(event.pointerId);
+    updateVirtualStick(event);
+    activateMobilePlay();
+  });
+  virtualStick?.addEventListener('pointermove', event => {
+    if (virtualStick.hasPointerCapture(event.pointerId)) updateVirtualStick(event);
+  });
+  const releaseVirtualStick = event => {
+    if (virtualStick?.hasPointerCapture(event.pointerId)) virtualStick.releasePointerCapture(event.pointerId);
+    state.touchVector = { x: 0, y: 0 };
+    if (stickThumb) stickThumb.style.transform = 'translate(-50%,-50%)';
+  };
+  virtualStick?.addEventListener('pointerup', releaseVirtualStick);
+  virtualStick?.addEventListener('pointercancel', releaseVirtualStick);
   document.querySelector('#inventory-toggle')?.addEventListener('click', () => {
     inventoryPanel.hidden = !inventoryPanel.hidden;
     if (!inventoryPanel.hidden) renderInventory();
     syncUiLock();
   });
+  document.querySelector('#game-menu-toggle')?.addEventListener('click', event => {
+    gameMenuPanel.hidden = !gameMenuPanel.hidden;
+    event.currentTarget.setAttribute('aria-expanded', String(!gameMenuPanel.hidden));
+    syncUiLock();
+  });
+  gameMenuPanel?.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.id === 'game-menu-close') return;
+    gameMenuPanel.hidden = true;
+    document.querySelector('#game-menu-toggle').setAttribute('aria-expanded', 'false');
+    syncUiLock();
+  });
+  document.querySelector('#touch-inventory')?.addEventListener('click', () => {
+    inventoryPanel.hidden = !inventoryPanel.hidden;
+    if (!inventoryPanel.hidden) renderInventory();
+    syncUiLock();
+  });
+  document.querySelector('#online-create')?.addEventListener('click', () => {
+    const url = new URL(location.href);
+    url.search = '?online=1&action=create';
+    location.assign(url);
+  });
+  document.querySelector('#online-join')?.addEventListener('click', () => {
+    const room = document.querySelector('#online-room-code')?.value.trim().toUpperCase();
+    if (!/^[A-Z0-9]{5}$/.test(room || '')) {
+      dialog.textContent = 'Digite um código de sala válido com 5 caracteres.';
+      return;
+    }
+    const url = new URL(location.href);
+    url.search = `?online=1&room=${encodeURIComponent(room)}`;
+    location.assign(url);
+  });
+  document.querySelector('#online-room-code')?.addEventListener('input', event => {
+    event.target.value = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+  });
   document.querySelector('#readings-toggle')?.addEventListener('click', showReadings);
+  document.querySelector('#map-toggle')?.addEventListener('click', openShipMap);
+  document.querySelector('#objectives-toggle')?.addEventListener('click', () => {
+    objectivesPanel.hidden = !objectivesPanel.hidden;
+  });
+  document.querySelector('#quick-signals')?.addEventListener('click', event => {
+    const button = event.target.closest('button[data-signal]');
+    if (!button || !network) return;
+    network.signal(button.dataset.signal);
+  });
   inventoryContent?.addEventListener('click', inventoryAction);
   document.querySelectorAll('[data-close]').forEach(button => {
     button.addEventListener('click', () => closePanel(document.getElementById(button.dataset.close)));
@@ -1394,6 +2341,11 @@ import { OrionNetwork } from './network-client.mjs';
     const actor = state.pendingCodeActor;
     const code = document.querySelector('#door-code').value;
     closePanel(codePanel);
+    if (onlineMode) {
+      state.pendingDoorCode = code;
+      dialog.textContent = 'Código enviado. Interaja novamente com a porta.';
+      return;
+    }
     if (door && actor) openDoor(actor, door, { code });
   });
   document.querySelector('#skip-prologue')?.addEventListener('click', () => {
@@ -1412,7 +2364,10 @@ import { OrionNetwork } from './network-client.mjs';
     runner.context.objective.set('Encontre uma lanterna');
     persistGame();
   });
-  document.querySelector('#reduced-effects')?.addEventListener('change', e => { lighting.reduced = e.target.checked; });
+  document.querySelector('#reduced-effects')?.addEventListener('change', e => {
+    lighting.reduced = e.target.checked;
+    interfaceUi?.setReducedEffects(e.target.checked);
+  });
   document.querySelector('#audio-start')?.addEventListener('click', () => audio.ensure(), { once: true });
   window.addEventListener('pagehide', persistGame);
   boot().catch(error => { loading.textContent = `Erro: ${error.message}`; console.error(error); });

@@ -14,10 +14,13 @@ export const PATHS = Object.freeze({
 
 export const DATA_FILES = Object.freeze({
   events: 'events.json',
+  enemies: 'enemies.json',
   items: 'items.json',
   navigation: 'nave.json',
   sectors: 'sectors.json',
+  spawns: 'spawns.json',
   terminals: 'terminais.json',
+  uiMessages: 'ui-messages.json',
 });
 
 export const MAP_ROOMS = Object.freeze([

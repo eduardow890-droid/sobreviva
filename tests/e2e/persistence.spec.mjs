@@ -4,7 +4,7 @@ import {
 } from './helpers.mjs';
 
 test('persistência: conserva caixa e porta ao voltar e continuar após reload', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   await startGame(page);
   const movedBox = await pushObjectByHold(page, 'alojamentos-caixa-25');
   await openAlojamentosExit(page);

@@ -2,10 +2,11 @@ import {
   DATA_FILES, MAP_ROOMS, PATHS, SPRITE_FILES, dataUrl, mapDataUrl, spriteUrl,
 } from '../src/shared/paths.mjs';
 
-const CACHE = 'sobreviva-orion-v8';
+const CACHE = 'sobreviva-orion-v10';
 const CORE = [
   './index.html',
   './styles/prologo.css',
+  './styles/orion-interface.css',
   './manifest.webmanifest',
   './favicon.svg',
   './icon-192.png',
@@ -15,6 +16,10 @@ const CORE = [
   `./${dataUrl(DATA_FILES.sectors)}`,
   `./${dataUrl(DATA_FILES.items)}`,
   `./${dataUrl(DATA_FILES.terminals)}`,
+  `./${dataUrl(DATA_FILES.enemies)}`,
+  `./${dataUrl(DATA_FILES.spawns)}`,
+  `./${dataUrl(DATA_FILES.uiMessages)}`,
+  './assets/fonts/Silkscreen-Regular.ttf',
   `./${spriteUrl(SPRITE_FILES.playerMeta)}`,
   `./${spriteUrl(SPRITE_FILES.playerImage)}`,
   `./${spriteUrl(SPRITE_FILES.zombieMeta)}`,
@@ -27,11 +32,16 @@ const CORE = [
   './src/client/lighting.mjs',
   './src/client/audio-bus.mjs',
   './src/client/network-client.mjs',
+  './src/client/orion-interface.mjs',
   './src/client/furniture-sprites.mjs',
   './src/shared/orion-controls.mjs',
   './src/shared/event-runner.mjs',
   './src/shared/companion.mjs',
   './src/shared/orion-simulation.mjs',
+  './src/shared/enemy-ai.js',
+  './src/shared/orion-combat.mjs',
+  './src/shared/orion-survival.mjs',
+  './src/shared/pathfinding.js',
   './src/shared/orion-systems.mjs',
   './src/shared/orion-flashlight.mjs',
   './src/shared/orion-navigation.mjs',

@@ -6,28 +6,94 @@
   <title>Sobreviva — Prólogo Orion-7</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles/prologo.css">
+  <link rel="stylesheet" href="./styles/orion-interface.css">
   <link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
   <main class="shell">
     <header>
-      <div><h1>Sobreviva — Orion-7</h1><p>Prólogo · Alojamentos</p></div>
-      <div class="actions">
-        <button id="inventory-toggle">Inventário</button>
-        <button id="readings-toggle">Gravações</button>
-        <button id="audio-start">Ativar áudio</button>
-        <button id="skip-prologue" disabled>Pular prólogo</button>
-        <label><input id="reduced-effects" type="checkbox"> reduzir efeitos</label>
-        <a href="./index.html?mode=local2">modo 2 jogadores</a>
-      </div>
+      <div class="brand"><h1>Sobreviva — Orion-7</h1><p>ORION-7 · SISTEMA DE BORDO</p></div>
+      <button id="game-menu-toggle" aria-expanded="false" aria-controls="game-menu-panel">MENU</button>
+      <section id="game-menu-panel" class="game-menu-panel" aria-label="Menu do jogo" hidden>
+        <div class="panel-heading"><h2>Menu da Orion-7</h2><button id="game-menu-close" data-close="game-menu-panel" type="button">Fechar</button></div>
+        <div class="menu-game-actions">
+          <button id="inventory-toggle" aria-label="Abrir inventário">Inventário</button>
+          <button id="map-toggle" aria-label="Abrir mapa da nave">Mapa da nave</button>
+          <button id="readings-toggle" aria-label="Abrir gravações">Registros</button>
+          <button id="objectives-toggle" aria-label="Abrir objetivos">Objetivos</button>
+          <button id="audio-start">Áudio</button>
+        </div>
+        <div class="menu-settings">
+          <label><input id="reduced-effects" type="checkbox"> Reduzir efeitos visuais</label>
+          <button id="skip-prologue" disabled>Pular prólogo</button>
+        </div>
+        <details class="menu-controls">
+          <summary>Controles</summary>
+          <p id="controls-hint">WASD · E interagir/reviver · Espaço atacar · Shift correr · C agachar · F lanterna · H esconder · G arremessar</p>
+        </details>
+        <div class="menu-online">
+          <h3>Cooperativo online</h3>
+          <button id="online-create" type="button">Criar sala</button>
+          <div class="menu-join">
+            <label for="online-room-code">Código da sala</label>
+            <input id="online-room-code" maxlength="5" autocomplete="off" inputmode="text">
+            <button id="online-join" type="button">Entrar</button>
+          </div>
+          <a id="online-share" hidden>Convite da sala</a>
+        </div>
+      </section>
     </header>
     <section class="stage">
-      <canvas id="orion" width="1024" height="672"></canvas>
+      <canvas id="orion" width="1024" height="672" aria-label="Nave Orion-7"></canvas>
       <div id="loading">Carregando Orion-7…</div>
-      <div id="dialog"></div>
-      <div id="objective"></div>
-      <div id="hint"></div>
+      <div id="dialog" class="sr-only" aria-live="polite"></div>
+      <div id="objective"><span id="objective-text"></span><span id="objective-arrow" hidden>➜</span></div>
+      <div id="hint" aria-hidden="true"></div>
       <div id="interaction-progress"></div>
+      <section id="system-hud" aria-label="Telemetria do jogador">
+        <div id="local-hud" class="hud-card">
+          <div class="hud-heading"><span id="hud-player-name">TRIPULANTE</span><strong id="hud-health-text">100</strong></div>
+          <div class="health-track" role="progressbar" aria-label="Vida" aria-valuemin="0" aria-valuemax="100">
+            <span id="hud-health-fill"></span>
+          </div>
+          <div id="hud-need-alerts" class="need-alerts" hidden></div>
+          <div class="hud-equipment">
+            <span id="hud-flashlight">LUZ · OFF</span>
+            <span id="hud-interaction">E · INTERAGIR</span>
+          </div>
+          <div id="hud-inventory-slots" class="hud-slots" aria-label="Quatro espaços de inventário"></div>
+          <div id="hud-key-items"></div>
+          <div id="hud-sector"></div>
+        </div>
+        <div id="partner-hud" class="hud-card" hidden>
+          <div class="hud-heading"><span id="hud-partner-name">PARCEIRO</span><strong id="hud-partner-health">—</strong></div>
+          <div class="health-track partner-track"><span id="hud-partner-fill"></span></div>
+          <div id="hud-partner-direction">SEM SINAL</div>
+          <div id="quick-signals" aria-label="Ordens rápidas">
+            <button data-signal="come">VENHA</button>
+            <button data-signal="danger">PERIGO</button>
+            <button data-signal="help">AJUDA</button>
+            <button data-signal="silence">SILÊNCIO</button>
+            <button data-signal="ping">PING</button>
+          </div>
+        </div>
+      </section>
+      <div id="sensor-interference" aria-hidden="true"></div>
+      <section id="message-ui" aria-live="off">
+        <div id="notice-card" class="ui-notice" hidden>
+          <span id="notice-icon" class="notice-icon"></span>
+          <div><span id="notice-label" class="notice-label"></span><p id="notice-text"></p></div>
+        </div>
+        <div id="radio-panel" class="radio-panel" hidden>
+          <div class="radio-meta"><span id="radio-channel"></span><span class="radio-indicator">RX ●</span></div>
+          <div class="radio-body">
+            <canvas id="radio-portrait" width="48" height="56" aria-label="Retrato do interlocutor"></canvas>
+            <div class="radio-copy"><strong id="radio-name"></strong><p id="radio-text"></p></div>
+          </div>
+          <div class="waveform" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div id="subtitle-panel" class="system-subtitle" hidden><span>CANAL INTERNO</span><p id="subtitle-text"></p></div>
+      </section>
       <section id="start-panel" class="ui-panel flow-panel" hidden>
         <div class="panel-heading"><h2>Sobreviva — Orion-7</h2></div>
         <p id="save-message">Escolha como iniciar.</p>
@@ -43,7 +109,7 @@
       </section>
       <section id="game-over-panel" class="ui-panel flow-panel" hidden>
         <div class="panel-heading"><h2>Fim de partida</h2></div>
-        <p>Ambos os jogadores estao caidos.</p>
+        <p>A equipe nao conseguiu sobreviver.</p>
         <button id="restart-game">Reiniciar</button>
       </section>
       <div id="transition-fade" aria-hidden="true"></div>
@@ -55,6 +121,11 @@
         <div class="panel-heading"><h2 id="terminal-title"></h2><button data-close="terminal-panel">Fechar</button></div>
         <p id="terminal-text"></p>
       </section>
+      <section id="objectives-panel" class="ui-panel" hidden>
+        <div class="panel-heading"><h2>Objetivos da missão</h2><button data-close="objectives-panel">Fechar</button></div>
+        <h3>Principal</h3><p id="objective-primary-list">Nenhum objetivo ativo.</p>
+        <h3>Opcionais</h3><ul id="objective-optional-list"><li>Nenhum objetivo opcional.</li></ul>
+      </section>
       <section id="code-panel" class="ui-panel" hidden>
         <div class="panel-heading"><h2>Código da porta</h2><button data-close="code-panel">Fechar</button></div>
         <form id="code-form">
@@ -64,19 +135,18 @@
         </form>
       </section>
       <div class="touch">
-        <div class="pad">
-          <button data-key="w">▲</button>
-          <div><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div>
+        <div id="virtual-stick" class="pad" aria-label="Joystick virtual">
+          <div id="virtual-stick-thumb"></div>
         </div>
         <div class="touch-actions">
           <button data-key="e">E</button><button data-key="shift">Correr</button>
           <button data-key="c">Agachar</button><button data-key=" ">Atacar</button><button data-key="f">Luz</button>
+          <button data-key="h">Esconder</button><button data-key="g">Arremessar</button>
+          <button id="touch-inventory" type="button">Itens</button>
         </div>
       </div>
     </section>
-    <footer>
-      <span>J1: WASD/setas · E interagir/segure para empurrar · Espaço atacar · Shift correr · C agachar · F lanterna · J2: IJKL/UOPM · N lanterna</span>
-      <span id="key-items-hud">Itens-chave: nenhum</span>
+    <footer class="sr-only">
       <span id="status">Carregando…</span>
     </footer>
   </main>

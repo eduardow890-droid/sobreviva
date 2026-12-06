@@ -17,6 +17,40 @@
       },
       "message": "Lanterna equipada. Pressione F (J2: N) para ligar ou desligar."
     },
+    "punho": {
+      "name": "Punhos",
+      "category": "weapon",
+      "weapon": { "damage": 25, "range": 48, "cooldown": 0.48, "noiseRadius": 64 }
+    },
+    "taco": {
+      "name": "Taco",
+      "category": "weapon",
+      "effect": "equip_weapon",
+      "weapon": { "damage": 45, "range": 58, "cooldown": 0.62, "noiseRadius": 104 }
+    },
+    "barra_ferro": {
+      "name": "Barra de ferro",
+      "category": "weapon",
+      "effect": "equip_weapon",
+      "weapon": { "damage": 65, "range": 62, "cooldown": 0.82, "noiseRadius": 138 }
+    },
+    "faca": {
+      "name": "Faca",
+      "category": "weapon",
+      "effect": "equip_weapon",
+      "weapon": { "damage": 38, "range": 43, "cooldown": 0.44, "noiseRadius": 60 }
+    },
+    "frigideira": {
+      "name": "Frigideira",
+      "category": "weapon",
+      "effect": "equip_weapon",
+      "weapon": { "damage": 32, "range": 52, "cooldown": 0.58, "noiseRadius": 92 }
+    },
+    "lata": {
+      "name": "Lata vazia",
+      "category": "common",
+      "throwable": { "noiseRadius": 260 }
+    },
     "cartao_nivel_1": { "name": "Cartao de acesso nivel 1", "category": "key" },
     "cartao_nivel_2": { "name": "Cartao de acesso nivel 2", "category": "key" },
     "fusivel": { "name": "Fusivel", "category": "key" },

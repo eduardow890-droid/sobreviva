@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "rooms": {
+    "alojamentos": [
+      { "id": "alojamentos-rastejante-1", "type": "rastejante", "x": 240, "y": 400, "initialState": "oculto", "patrol": [] },
+      { "id": "alojamentos-adormecido-1", "type": "adormecido", "x": 800, "y": 400, "initialState": "dormindo", "patrol": [] }
+    ],
+    "convivencia": [
+      { "id": "convivencia-comum-1", "type": "comum", "x": 112, "y": 272, "initialState": "patrulha", "patrol": [{ "x": 96, "y": 272 }, { "x": 128, "y": 272 }] },
+      { "id": "convivencia-adormecido-1", "type": "adormecido", "x": 640, "y": 400, "initialState": "dormindo", "patrol": [] }
+    ],
+    "observatorio": [
+      { "id": "observatorio-comum-1", "type": "comum", "x": 256, "y": 368, "initialState": "patrulha", "patrol": [{ "x": 240, "y": 368 }, { "x": 272, "y": 368 }] },
+      { "id": "observatorio-rastejante-1", "type": "rastejante", "x": 752, "y": 544, "initialState": "oculto", "patrol": [] }
+    ],
+    "ponte": [
+      { "id": "ponte-adormecido-1", "type": "adormecido", "x": 512, "y": 352, "initialState": "dormindo", "patrol": [] },
+      { "id": "ponte-comum-1", "type": "comum", "x": 288, "y": 496, "initialState": "patrulha", "patrol": [{ "x": 272, "y": 496 }, { "x": 304, "y": 496 }] }
+    ],
+    "ala-medica": [
+      { "id": "ala-medica-comum-1", "type": "comum", "x": 720, "y": 368, "initialState": "patrulha", "patrol": [{ "x": 704, "y": 368 }, { "x": 736, "y": 368 }] },
+      { "id": "ala-medica-adormecido-1", "type": "adormecido", "x": 256, "y": 304, "initialState": "dormindo", "patrol": [] }
+    ],
+    "quarentena": [
+      { "id": "quarentena-rastejante-1", "type": "rastejante", "x": 192, "y": 416, "initialState": "oculto", "patrol": [] },
+      { "id": "quarentena-mutante-1", "type": "mutante", "x": 672, "y": 448, "initialState": "patrulha", "patrol": [{ "x": 672, "y": 448 }, { "x": 704, "y": 448 }] }
+    ],
+    "laboratorio": [
+      { "id": "laboratorio-comum-1", "type": "comum", "x": 736, "y": 464, "initialState": "patrulha", "patrol": [{ "x": 720, "y": 464 }, { "x": 752, "y": 464 }] },
+      { "id": "laboratorio-rastejante-1", "type": "rastejante", "x": 256, "y": 560, "initialState": "oculto", "patrol": [] }
+    ],
+    "hangar": [
+      { "id": "hangar-mutante-1", "type": "mutante", "x": 1088, "y": 592, "initialState": "patrulha", "patrol": [{ "x": 1072, "y": 592 }, { "x": 1104, "y": 592 }] },
+      { "id": "hangar-comum-1", "type": "comum", "x": 320, "y": 512, "initialState": "patrulha", "patrol": [{ "x": 304, "y": 512 }, { "x": 336, "y": 512 }] }
+    ],
+    "engenharia": [
+      { "id": "engenharia-mutante-1", "type": "mutante", "x": 768, "y": 512, "initialState": "patrulha", "patrol": [{ "x": 736, "y": 512 }, { "x": 768, "y": 512 }] },
+      { "id": "engenharia-comum-1", "type": "comum", "x": 288, "y": 384, "initialState": "patrulha", "patrol": [{ "x": 272, "y": 384 }, { "x": 304, "y": 384 }] }
+    ],
+    "reator": [
+      { "id": "reator-adormecido-1", "type": "adormecido", "x": 672, "y": 768, "initialState": "dormindo", "patrol": [] },
+      { "id": "reator-mutante-1", "type": "mutante", "x": 304, "y": 704, "initialState": "patrulha", "patrol": [{ "x": 288, "y": 704 }, { "x": 320, "y": 704 }] }
+    ],
+    "suporte-vida": [
+      { "id": "suporte-vida-comum-1", "type": "comum", "x": 816, "y": 560, "initialState": "patrulha", "patrol": [{ "x": 800, "y": 560 }, { "x": 832, "y": 560 }] },
+      { "id": "suporte-vida-rastejante-1", "type": "rastejante", "x": 240, "y": 576, "initialState": "oculto", "patrol": [] }
+    ]
+  }
+}

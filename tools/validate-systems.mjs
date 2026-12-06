@@ -30,6 +30,18 @@ export function validateSystems({ maps, events, sectors, items, terminals }) {
   }
 
   if (!items.items?.lanterna?.flicker) errors.push('Configuracao de falhas da lanterna ausente em items.json');
+  for (const [itemId, item] of Object.entries(items.items || {})) {
+    if (item.category === 'weapon') {
+      for (const field of ['damage', 'range', 'cooldown', 'noiseRadius']) {
+        if (!Number.isFinite(Number(item.weapon?.[field])) || Number(item.weapon[field]) <= 0) {
+          errors.push(`Parametro de arma ${field} invalido em ${itemId}`);
+        }
+      }
+    }
+    if (item.throwable && (!Number.isFinite(Number(item.throwable.noiseRadius)) || item.throwable.noiseRadius <= 0)) {
+      errors.push(`Configuracao de arremesso invalida em ${itemId}`);
+    }
+  }
   for (const map of maps) {
     const objects = new Map((map.objects || []).map(object => [object.id, object]));
     for (const object of map.objects || []) {

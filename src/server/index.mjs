@@ -1,55 +1,51 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { PLAYER_COLLISION_RADIUS } from '../shared/orion-simulation.mjs';
+import { createState, snapshot, step } from '../shared/sim.js';
 import { PATHS } from '../shared/paths.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const publicRoot = path.join(root, PATHS.public);
 const sourceRoot = path.join(root, 'src');
-const map = JSON.parse(fs.readFileSync(path.join(root, PATHS.maps, 'mapa-alojamentos.json')));
+const saveRoot = path.join(root, '.room-saves');
+const PORT = Number(process.env.PORT || 8080);
 const rooms = new Map();
-const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const now = () => Date.now();
-const code = () => { let c = ''; do { c = Array.from({ length: 4 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join(''); } while (rooms.has(c)); return c; };
-const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
-const blocked = (room, x, y, radius = PLAYER_COLLISION_RADIUS, exceptId = null) => [...(map.collisions || []), ...[...room.players.values()].filter(p => p.id !== exceptId).map(p => ({ x: p.x - p.radius, y: p.y - p.radius, w: p.radius * 2, h: p.radius * 2 }))].some(r => { const px = clamp(x, r.x, r.x + r.w), py = clamp(y, r.y, r.y + r.h); return Math.hypot(x - px, y - py) < radius; });
+const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const mimeTypes = new Map([
-  ['.css', 'text/css; charset=utf-8'],
-  ['.html', 'text/html; charset=utf-8'],
-  ['.ico', 'image/x-icon'],
-  ['.js', 'text/javascript; charset=utf-8'],
-  ['.json', 'application/json; charset=utf-8'],
-  ['.mjs', 'text/javascript; charset=utf-8'],
-  ['.png', 'image/png'],
-  ['.svg', 'image/svg+xml'],
+  ['.css', 'text/css; charset=utf-8'], ['.html', 'text/html; charset=utf-8'],
+  ['.ico', 'image/x-icon'], ['.js', 'text/javascript; charset=utf-8'],
+  ['.json', 'application/json; charset=utf-8'], ['.mjs', 'text/javascript; charset=utf-8'],
+  ['.png', 'image/png'], ['.svg', 'image/svg+xml'],
   ['.webmanifest', 'application/manifest+json'],
 ]);
 
+const readJson = relative => JSON.parse(fs.readFileSync(path.join(root, relative), 'utf8'));
+const maps = Object.fromEntries(fs.readdirSync(path.join(root, PATHS.maps))
+  .filter(file => /^mapa-[\w-]+\.json$/.test(file))
+  .map(file => {
+    const map = readJson(path.join(PATHS.maps, file));
+    return [map.id, map];
+  }));
+const definitions = {
+  items: readJson(path.join(PATHS.data, 'items.json')),
+  sectors: readJson(path.join(PATHS.data, 'sectors.json')),
+  navigation: readJson(path.join(PATHS.data, 'nave.json')),
+  events: readJson(path.join(PATHS.data, 'events.json')),
+  terminals: readJson(path.join(PATHS.data, 'terminais.json')),
+};
+
 function staticFile(pathname) {
   let decoded;
-  try {
-    decoded = decodeURIComponent(pathname);
-  } catch {
-    return null;
-  }
+  try { decoded = decodeURIComponent(pathname); } catch { return null; }
   const isSource = decoded === '/src' || decoded.startsWith('/src/');
   const base = isSource ? sourceRoot : publicRoot;
   const relative = isSource ? decoded.slice('/src'.length) : decoded;
   const filename = path.resolve(base, relative === '/' || relative === '' ? 'index.html' : `.${relative}`);
   return filename === base || filename.startsWith(`${base}${path.sep}`) ? filename : null;
 }
-
-function createRoom() {
-  const id = code();
-  const room = { id, players: new Map(), paused: false, sequence: 0, accessDeniedAt: 0, event: { id: 'prologue-start', step: 0, time: 0, flags: {} }, story: { phase: 'prologue', room: 'alojamentos', started: true, completed: false } };
-  rooms.set(id, room); return room;
-}
-function getRoom(id) { return rooms.get(String(id || '').toUpperCase()); }
-function snapshot(room) { return { type: 'snapshot', sequence: room.sequence, paused: room.paused, event: room.event, story: room.story, players: [...room.players.values()].map(p => ({ id: p.id, x: p.x, y: p.y, direction: p.direction, health: p.health })) }; }
-function send(ws, data) { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(data)); }
 
 const server = http.createServer(async (req, res) => {
   if (!['GET', 'HEAD'].includes(req.method || '')) {
@@ -83,43 +79,262 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(404).end('Not found');
   }
 });
-const wss = new WebSocketServer({ server });
+
+const wss = new WebSocketServer({ server, maxPayload: 16 * 1024 });
+const heartbeat = setInterval(() => {
+  for (const ws of wss.clients) {
+    if (ws.isAlive === false) {
+      ws.terminate();
+      continue;
+    }
+    ws.isAlive = false;
+    ws.ping();
+  }
+}, 25_000);
+server.on('close', () => clearInterval(heartbeat));
+function send(ws, data) {
+  if (ws.readyState === 1) ws.send(JSON.stringify(data));
+}
+function roomCode() {
+  let code;
+  do {
+    code = Array.from({ length: 5 }, () => alphabet[crypto.randomInt(alphabet.length)]).join('');
+  } while (rooms.has(code));
+  return code;
+}
+function roomFile(code) {
+  if (!/^[A-Z0-9]{5}$/.test(code)) throw new Error('Código de sala inválido.');
+  return path.join(saveRoot, `${code}.json`);
+}
+async function saveRoom(room) {
+  if (room.savePromise) return room.savePromise;
+  room.savePromise = (async () => {
+    await fs.promises.mkdir(saveRoot, { recursive: true });
+    const filename = roomFile(room.code);
+    const temporary = `${filename}.${process.pid}.tmp`;
+    await fs.promises.writeFile(temporary, JSON.stringify({
+      version: 1, code: room.code, state: room.state, sessions: room.sessions,
+      playerCount: room.playerCount,
+    }), { mode: 0o600 });
+    await fs.promises.rename(temporary, filename);
+  })();
+  try {
+    await room.savePromise;
+  } finally {
+    room.savePromise = null;
+  }
+}
+async function loadRoom(code) {
+  const existing = rooms.get(code);
+  if (existing) return existing;
+  let stored;
+  try { stored = JSON.parse(await fs.promises.readFile(roomFile(code), 'utf8')); }
+  catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }
+  if (stored.version !== 1 || !stored.state || stored.code !== code) return null;
+  const room = {
+    code, state: stored.state, sessions: stored.sessions || {},
+    sockets: new Map(),
+    playerCount: Math.max(0, Math.min(2, Number(stored.playerCount ?? Object.keys(stored.sessions || {}).length) || 0)),
+    paused: true, snapshotTicks: 0, lastSaved: Date.now(),
+  };
+  for (const player of Object.values(room.state.players)) {
+    player.connected = false;
+    player.command = {};
+  }
+  room.state.paused = true;
+  rooms.set(code, room);
+  return room;
+}
+function newRoom() {
+  const code = roomCode();
+  const room = {
+    code,
+    state: createState(maps, [{ id: 'player1', name: 'Jogador 1' }, { id: 'player2', name: 'Jogador 2' }], definitions),
+    sessions: {}, sockets: new Map(), playerCount: 0, paused: false, snapshotTicks: 0,
+    lastSaved: Date.now(),
+  };
+  room.state.paused = false;
+  rooms.set(code, room);
+  return room;
+}
+function connectedCount(room) {
+  return [...room.sockets.values()].filter(slot => slot.ws?.readyState === 1).length;
+}
+function updatePause(room) {
+  const disconnectedPartner = room.playerCount >= 2 && connectedCount(room) < 2;
+  room.paused = disconnectedPartner;
+  room.state.paused = disconnectedPartner;
+}
+
 wss.on('connection', ws => {
-  let room = null; let player = null;
-  ws.on('message', raw => {
-    let msg; try { msg = JSON.parse(raw); } catch (_) { return; }
-    if (msg.type === 'create' || msg.type === 'join') {
-      room = msg.type === 'create' ? createRoom() : getRoom(msg.room);
-      if (!room || room.players.size >= 2) return send(ws, { type: 'error', message: 'Sala indisponível' });
-      player = { id: msg.token || `p${room.players.size + 1}`, x: map.spawn?.player?.x || 512, y: (map.spawn?.player?.y || 592) - room.players.size * 32, radius: PLAYER_COLLISION_RADIUS, health: 100, direction: 'down', command: {} };
-      room.players.set(player.id, player); room.paused = false; ws.room = room; ws.player = player;
-      send(ws, { type: 'welcome', room: room.id, playerId: player.id });
-      send(ws, { type: 'story', action: room.story.room === 'ponte' ? 'room' : 'start', room: room.story.room, completed: room.story.completed });
-      for (const peer of wss.clients) if (peer.room === room) send(peer, { type: 'room', players: room.players.size });
-    } else if (msg.type === 'input' && room && player) player.command = msg.command || {};
-    else if (msg.type === 'story-complete' && room) { room.story.completed = true; room.story.phase = 'chapter1'; for (const peer of wss.clients) if (peer.room === room) send(peer, { type: 'story', action: 'complete', completed: true }); }
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
+  let room;
+  let playerId;
+  let token;
+  let lastSequence = -1;
+  let messageWindow = Date.now();
+  let messageCount = 0;
+  ws.on('message', async raw => {
+    const now = Date.now();
+    if (now - messageWindow >= 1000) {
+      messageWindow = now;
+      messageCount = 0;
+    }
+    messageCount += 1;
+    if (messageCount > 45) {
+      send(ws, { type: 'error', message: 'Limite de comandos excedido.' });
+      ws.close(1008, 'rate limit');
+      return;
+    }
+    let message;
+    try { message = JSON.parse(raw.toString()); }
+    catch { send(ws, { type: 'error', message: 'Mensagem JSON inválida.' }); return; }
+    if (!message || typeof message !== 'object') return;
+
+    if (message.type === 'create' || message.type === 'join') {
+      if (room) return;
+      token = typeof message.token === 'string' && /^[a-f0-9-]{36}$/i.test(message.token)
+        ? message.token : crypto.randomUUID();
+      try {
+        room = message.type === 'create'
+          ? newRoom()
+          : await loadRoom(String(message.room || '').toUpperCase());
+      } catch (error) {
+        send(ws, { type: 'error', message: `Não foi possível carregar a sala: ${error.message}` });
+        return;
+      }
+      if (!room) {
+        send(ws, { type: 'error', message: 'Sala não encontrada.' });
+        return;
+      }
+      let slot = room.sessions[token];
+      if (!slot) {
+        if (room.playerCount >= 2) {
+          send(ws, { type: 'error', message: 'A sala já tem dois jogadores.' });
+          return;
+        }
+        playerId = `player${room.playerCount + 1}`;
+        room.playerCount += 1;
+        slot = room.sessions[token] = { playerId, expiresAt: 0 };
+      } else {
+        playerId = slot.playerId;
+      }
+      if (room.sockets.has(playerId)) {
+        send(ws, { type: 'error', message: 'Este jogador já está conectado.' });
+        return;
+      }
+      slot.expiresAt = 0;
+      room.sockets.set(playerId, { ws, token });
+      room.state.players[playerId].connected = true;
+      room.state.players[playerId].lastInputAt = Date.now();
+      updatePause(room);
+      ws.room = room;
+      ws.playerId = playerId;
+      send(ws, {
+        type: 'welcome', room: room.code, playerId, token,
+        playerCount: room.playerCount, paused: room.paused,
+      });
+      send(ws, snapshot(room.state, playerId));
+      for (const [peerId, peer] of room.sockets) {
+        if (peerId !== playerId) send(peer.ws, { type: 'partner', connected: true });
+      }
+      return;
+    }
+
+    if (message.type === 'signal' && room && playerId) {
+      if (!['come', 'danger', 'help', 'silence', 'ping'].includes(message.signal)) return;
+      const sender = room.state.players[playerId];
+      for (const [peerId, peer] of room.sockets) {
+        if (peerId !== playerId) {
+          send(peer.ws, {
+            type: 'signal',
+            signal: message.signal,
+            name: sender?.name || 'PARCEIRO',
+          });
+        }
+      }
+      return;
+    }
+
+    if (message.type !== 'input' || !room || !playerId) return;
+    if (!Number.isSafeInteger(message.seq) || message.seq <= lastSequence) return;
+    lastSequence = message.seq;
+    const input = message.command;
+    if (!input || typeof input !== 'object') return;
+    const x = Number(input.x);
+    const y = Number(input.y);
+    const command = {
+      x: Number.isFinite(x) ? Math.max(-1, Math.min(1, x)) : 0,
+      y: Number.isFinite(y) ? Math.max(-1, Math.min(1, y)) : 0,
+      interact: input.interact === true,
+      attack: input.attack === true,
+      run: input.run === true,
+      crouch: input.crouch === true,
+      flashlight: input.flashlight === true,
+      hide: input.hide === true,
+      throw: input.throw === true,
+      travel: typeof input.travel === 'string' ? input.travel.slice(0, 40) : null,
+      code: typeof input.code === 'string' ? input.code.slice(0, 12) : '',
+      intents: Array.isArray(input.intents) ? input.intents.slice(0, 4) : [],
+    };
+    room.state.players[playerId].command = command;
+    room.state.players[playerId].lastInputAt = now;
+    room.state.players[playerId].name = typeof input.name === 'string'
+      ? input.name.slice(0, 24) : room.state.players[playerId].name;
   });
-  ws.on('close', () => { if (!room || !player) return; player.disconnectedAt = now(); room.paused = true; for (const peer of wss.clients) if (peer.room === room) send(peer, { type: 'paused', reason: 'jogador desconectado' }); setTimeout(() => { if (player.disconnectedAt && now() - player.disconnectedAt > 30000) { room.players.delete(player.id); if (!room.players.size) rooms.delete(room.id); } }, 31000); });
+  ws.on('close', () => {
+    if (!room || !playerId) return;
+    const slot = room.sessions[token];
+    if (slot) slot.expiresAt = Date.now() + 60_000;
+    room.sockets.delete(playerId);
+    if (room.state.players[playerId]) room.state.players[playerId].connected = false;
+    updatePause(room);
+    for (const peer of room.sockets.values()) send(peer.ws, {
+      type: 'partner', connected: false, paused: room.paused,
+    });
+    saveRoom(room).catch(error => console.error(`Falha ao salvar sala ${room.code}:`, error));
+  });
+  ws.on('error', error => console.error('WebSocket:', error.message));
 });
 
 setInterval(() => {
+  const now = Date.now();
   for (const room of rooms.values()) {
-    if (room.paused) continue;
-    for (const player of room.players.values()) {
-      const c = player.command || {}; const x = (c.right ? 1 : 0) - (c.left ? 1 : 0); const y = (c.down ? 1 : 0) - (c.up ? 1 : 0); const len = Math.hypot(x, y) || 1; const speed = c.run ? 112 : 72; const dx = x / len * speed / 20; const dy = y / len * speed / 20;
-      if (!blocked(room, player.x + dx, player.y, player.radius, player.id)) player.x += dx;
-      if (!blocked(room, player.x, player.y + dy, player.radius, player.id)) player.y += dy;
-      player.x = clamp(player.x, player.radius + 8, map.width - player.radius - 8); player.y = clamp(player.y, player.radius + 8, map.height - player.radius - 8);
-      if (x || y) player.direction = Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'up' : 'down');
+    const occupied = connectedCount(room) > 0;
+    for (const player of Object.values(room.state.players)) {
+      if (now - (player.lastInputAt || 0) > 180) player.command = {};
     }
-    room.event.time += .05; room.sequence++;
-    if (room.story.room === 'alojamentos' && now() >= room.accessDeniedAt
-      && [...room.players.values()].some(p => p.x >= 448 && p.x <= 576 && p.y >= 620)) {
-      room.accessDeniedAt = now() + 1500;
-      for (const peer of wss.clients) if (peer.room === room) send(peer, { type: 'story', action: 'accessDenied' });
+    if (occupied && !room.paused) step(room.state, Object.fromEntries(
+      Object.entries(room.state.players).map(([id, player]) => [id, player.command || {}]),
+    ), 1 / 30);
+    room.snapshotTicks += 1;
+    if (occupied && room.snapshotTicks >= 2) {
+      room.snapshotTicks = 0;
+      for (const [playerId, slot] of room.sockets) send(slot.ws, snapshot(room.state, playerId));
+      room.state.messages = [];
+      room.state.eventOutput = [];
     }
-    for (const peer of wss.clients) if (peer.room === room) send(peer, snapshot(room));
+    if (now - room.lastSaved >= 10_000) {
+      room.lastSaved = now;
+      saveRoom(room).catch(error => console.error(`Falha ao salvar sala ${room.code}:`, error));
+    }
+    for (const [sessionToken, slot] of Object.entries(room.sessions)) {
+      if (slot.expiresAt && slot.expiresAt <= now) {
+        delete room.sessions[sessionToken];
+        room.playerCount = Math.max(0, room.playerCount - 1);
+      }
+    }
+    if (!occupied && room.playerCount === 0) {
+      saveRoom(room).catch(error => console.error(`Falha ao salvar sala ${room.code}:`, error));
+      rooms.delete(room.code);
+    }
   }
-}, 50);
+}, 1000 / 30);
 
-server.listen(Number(process.env.PORT || 8080), () => console.log(`Sobreviva Orion-7 em http://localhost:${server.address().port}`));
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Sobreviva Orion-7 em http://0.0.0.0:${server.address().port}`);
+});

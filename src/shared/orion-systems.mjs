@@ -159,6 +159,8 @@ export function useInventoryItem(inventory, index, actor, itemDefinitions) {
       instability: nextActor.flashlight.instability || 0,
       forceFailurePending: nextActor.flashlight.forceFailurePending || false,
     };
+  } else if (definition.effect === 'equip_weapon' && definition.weapon) {
+    nextActor.equippedWeapon = itemId;
   } else {
     return { ok: false, inventory, actor, message: `Efeito de item desconhecido: ${definition.effect}` };
   }
@@ -173,9 +175,13 @@ export function useInventoryItem(inventory, index, actor, itemDefinitions) {
 }
 
 const NOISE_RADIUS = Object.freeze({
+  steps: 48,
   run: 72,
   door: 96,
   impact: 128,
+  attack: 82,
+  throw: 240,
+  hide: 110,
   drop: 144,
   pickup: 24,
 });

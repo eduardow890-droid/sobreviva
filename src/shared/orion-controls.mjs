@@ -11,6 +11,8 @@ export function keyboardCommand(keys, playerIndex = 0) {
     run: has(second ? 'p' : 'shift'),
     crouch: has(second ? 'm' : 'c'),
     flashlight: has(second ? 'n' : 'f'),
+    hide: has(second ? 'y' : 'h'),
+    throw: has(second ? 't' : 'g'),
   };
 }
 
@@ -29,6 +31,8 @@ export function gamepadCommand(pad, deadzone = 0.25) {
     attack: pressed(2),
     flashlight: pressed(3),
     run: pressed(7) || pressed(5),
+    hide: pressed(4),
+    throw: pressed(6),
   };
 }
 
@@ -42,6 +46,8 @@ export function mergeCommands(keyboard, pad) {
     run: keyboard.run || pad.run,
     crouch: keyboard.crouch || pad.crouch,
     flashlight: keyboard.flashlight || pad.flashlight,
+    hide: keyboard.hide || pad.hide,
+    throw: keyboard.throw || pad.throw,
   };
 }
 

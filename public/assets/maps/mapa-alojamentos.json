@@ -228,7 +228,8 @@
    ],
    "solid": true,
    "movable": false,
-   "interaction": "open"
+   "interaction": "open",
+   "loot": ["taco"]
   },
   {
    "id": "alojamentos-terminal-5",
@@ -317,7 +318,8 @@
    ],
    "solid": true,
    "movable": false,
-   "interaction": "open"
+   "interaction": "open",
+   "loot": ["lata"]
   },
   {
    "id": "alojamentos-terminal-11",
@@ -361,7 +363,8 @@
    ],
    "solid": true,
    "movable": false,
-   "interaction": "open"
+   "interaction": "open",
+   "loot": ["barra_ferro", "frigideira"]
   },
   {
    "id": "alojamentos-terminal-14",
@@ -405,7 +408,8 @@
    ],
    "solid": true,
    "movable": false,
-   "interaction": "open"
+   "interaction": "open",
+   "loot": ["faca"]
   },
   {
    "id": "alojamentos-terminal-17",

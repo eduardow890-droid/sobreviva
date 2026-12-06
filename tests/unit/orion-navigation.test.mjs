@@ -69,7 +69,14 @@ test('save snapshot round-trips the current room and complete player/wallet stat
   const restored = migrateSave(serialized);
   assert.equal(restored.ok, true);
   assert.equal(restored.save.room, source.room);
-  assert.deepEqual(restored.save.players, source.players);
+  assert.deepEqual(restored.save.players, [{
+    ...source.players[0],
+    equippedWeapon: 'punho',
+    downed: false,
+    bleedRemaining: 0,
+    hidden: false,
+    hidingObjectId: null,
+  }]);
   assert.deepEqual(restored.save.world, source.world);
   assert.deepEqual(restored.save.power, source.power);
   assert.deepEqual(restored.save.flags, source.flags);
@@ -98,7 +105,7 @@ test('legacy saves migrate with defaults and malformed or future saves are rejec
   const legacy = migrateSave({ room: 'alojamentos', players: [{ id: 'player1', inventory: ['lanterna'] }] });
   assert.equal(legacy.ok, true);
   assert.equal(legacy.migrated, true);
-  assert.equal(legacy.save.version, 1);
+  assert.equal(legacy.save.version, 2);
   assert.deepEqual(legacy.save.players[0].inventory, ['lanterna', null, null, null]);
   assert.deepEqual(legacy.save.world, { rooms: {}, dropCounter: 0 });
   assert.equal(migrateSave('{bad json').reason, 'invalid-json');
