@@ -75,8 +75,13 @@ export class OrionNetwork {
     this.ws.send(JSON.stringify({ type: 'signal', signal }));
   }
 
-  storyComplete() {
-    this.input({ x: 0, y: 0, intents: [{ type: 'flag', name: 'chapter1Complete', value: true }] });
+  setLobbyState(ready, appearance) {
+    if (!this.connected || this.ws?.readyState !== WebSocket.OPEN) return;
+    this.ws.send(JSON.stringify({
+      type: 'lobby',
+      ready: ready === true,
+      appearance: ['amber', 'cyan', 'violet'].includes(appearance) ? appearance : 'amber',
+    }));
   }
 
   reconnectIfNeeded() {

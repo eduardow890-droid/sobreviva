@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "chapter": "chapter1",
+  "objectives": [
+    {
+      "id": "find-flashlight",
+      "title": "Encontre uma lanterna",
+      "description": "Procure nos armários dos Alojamentos.",
+      "hint": "A lanterna está guardada em um armário dos Alojamentos.",
+      "target": { "room": "alojamentos", "object": "alojamentos-locker-1" },
+      "completeWhen": { "type": "itemObtained", "item": "lanterna" },
+      "next": "leave-quarters"
+    },
+    {
+      "id": "leave-quarters",
+      "title": "Saia dos Alojamentos",
+      "description": "Abra a porta e siga pelo conector.",
+      "hint": "Acione o painel junto à porta dos Alojamentos.",
+      "target": { "room": "alojamentos", "object": "alojamentos-porta-btn-dentro" },
+      "completeWhen": { "type": "roomVisited", "room": "convivencia" },
+      "next": "find-level-one-card"
+    },
+    {
+      "id": "find-level-one-card",
+      "title": "Busque o cartão nível 1",
+      "description": "Vasculhe os armários da Ala Médica.",
+      "hint": "Procure no armário médico ao norte da Ala Médica.",
+      "target": { "room": "ala-medica", "object": "ala-medica-armario-medico-12" },
+      "completeWhen": { "type": "itemObtained", "item": "cartao_nivel_1" },
+      "next": "hear-medical-recording"
+    },
+    {
+      "id": "hear-medical-recording",
+      "title": "Ouça a gravação: 0417",
+      "description": "Leia a gravação de emergência na Ala Médica.",
+      "hint": "O terminal com a gravação fica na Ala Médica, perto dos leitos.",
+      "target": { "room": "ala-medica", "object": "ala-medica-terminal-13" },
+      "completeWhen": { "type": "terminalRead", "object": "ala-medica-terminal-13" },
+      "next": "restore-engineering-power"
+    },
+    {
+      "id": "restore-engineering-power",
+      "title": "Restaure a energia auxiliar",
+      "description": "Use o código 0417 na porta da Engenharia e ative o painel auxiliar.",
+      "hint": "A porta codificada fica na Engenharia; o painel auxiliar está na área interna.",
+      "target": { "room": "engenharia", "object": "engenharia-painel-5" },
+      "completeWhen": { "type": "energy", "sector": "engenharia", "minimum": "auxiliar" },
+      "next": "investigate-laboratory"
+    },
+    {
+      "id": "investigate-laboratory",
+      "title": "Investigue o Laboratório",
+      "description": "Leia os registros do experimento e encontre o cartão nível 2.",
+      "hint": "A energia da Engenharia libera a porta; procure o scanner e os armários.",
+      "target": { "room": "laboratorio", "object": "laboratorio-scanner-14" },
+      "completeWhen": {
+        "type": "all",
+        "conditions": [
+          { "type": "terminalRead", "object": "laboratorio-scanner-14" },
+          { "type": "itemObtained", "item": "cartao_nivel_2" }
+        ]
+      },
+      "next": "find-hangar-fuse"
+    },
+    {
+      "id": "find-hangar-fuse",
+      "title": "Encontre um fusível",
+      "description": "Procure o fusível guardado no Hangar.",
+      "hint": "Abra o armário de manutenção no lado norte do Hangar.",
+      "target": { "room": "hangar", "object": "hangar-locker-8" },
+      "completeWhen": { "type": "itemObtained", "item": "fusivel" },
+      "next": "restore-reactor-power"
+    },
+    {
+      "id": "restore-reactor-power",
+      "title": "Restaure a energia principal",
+      "description": "Leve o fusível ao Reator e acione os painéis em sequência.",
+      "hint": "Ative o painel à esquerda; você terá cerca de 20 segundos para alcançar o segundo.",
+      "target": { "room": "reator", "object": "reator-painel-3" },
+      "completeWhen": { "type": "energy", "sector": "reator", "minimum": "principal" },
+      "next": "reach-the-bridge"
+    },
+    {
+      "id": "reach-the-bridge",
+      "title": "Vá à Ponte",
+      "description": "Acesse o terminal para ouvir a ORION-IA e concluir o protocolo.",
+      "hint": "A energia principal libera a rota da Ponte. Procure o terminal de comunicações.",
+      "target": { "room": "ponte", "object": "ponte-terminal-10" },
+      "completeWhen": { "type": "terminalRead", "object": "ponte-terminal-10" },
+      "next": null
+    }
+  ]
+}

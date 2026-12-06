@@ -273,8 +273,7 @@
    ],
    "solid": true,
    "movable": false,
-   "interaction": "open",
-   "loot": ["cartao_nivel_1"]
+   "interaction": "open"
   },
   {
    "id": "alojamentos-terminal-8",

@@ -12,13 +12,16 @@ Dados de jogo permanecem declarativos em JSON. Os formatos de mapas, eventos, it
 public/
   index.html, manifest.webmanifest, sw.js, favicon.svg, icon-*.png
   styles/{prologo,orion-interface}.css
-  data/{events,items,nave,sectors,terminais,ui-messages}.json
+  data/{events,items,nave,objectives,sectors,terminais,ui-messages,visual-config}.json
   assets/fonts/                  # fonte Silkscreen e licença OFL
   assets/maps/                  # mapas JSON e imagens
   assets/sprites/               # atlas e sprites de player/infectados
 src/
   shared/
     sim.js                      # simulação serializável usada pelas salas online
+    objectives.mjs              # progressão determinística da história compartilhada
+    orion-puzzles.mjs            # interações determinísticas de puzzles
+    orion-visuals.mjs            # câmera, visibilidade e partículas sem dependência do DOM
     ...                         # paths, controles e regras puras de jogo
   client/                       # Canvas, HUD, áudio, controles e transporte WebSocket
     orion-interface.mjs         # fila de avisos, rádio, legendas e interferência visual
@@ -39,7 +42,7 @@ legacy/apartamento/              # aplicação antiga e seus dados, arquivados
 ## Convenções
 
 - Dados do jogo ficam em `public/data`, mapas em `public/assets/maps` e sprites em `public/assets/sprites`.
-- `src/shared/paths.mjs` centraliza nomes e caminhos compartilhados. Para adicionar um arquivo de dados ou asset, atualizar o módulo e os consumidores/validador/cache correspondentes.
+- `src/shared/paths.mjs` centraliza nomes e caminhos compartilhados. Para adicionar um arquivo de dados ou asset, atualizar o módulo e os consumidores/cache correspondentes.
 - Regras determinísticas e sem DOM devem ficar em `src/shared`; integração com DOM, Canvas, áudio ou rede deve ficar em `src/client`.
 - Módulos usam `import`/`export`; a página carrega `src/client/orion-game.js` como ES module.
 - Não alterar nomes de eventos, formatos JSON nem versão/estrutura de save sem uma tarefa explícita de migração e testes.
@@ -54,17 +57,54 @@ legacy/apartamento/              # aplicação antiga e seus dados, arquivados
   do Canvas; a página ocupa toda a viewport e solicita tela cheia/paisagem após o
   primeiro toque, quando o navegador permite. O menu agrupa salas, configurações e
   telas de consulta, deixando a área de jogo mais limpa.
-- A câmera mantém o jogador local no centro durante a exploração e limita o
-  deslocamento às bordas do mapa; o zoom preserva o tamanho da janela do Canvas.
+- `public/data/visual-config.json` configura câmera, qualidade, iluminação, pós-processo
+  e partículas. A câmera usa zoom preferido de 2×, acompanha suavemente, ajusta-se para
+  manter células visíveis em telas menores e limita o deslocamento às bordas do mapa.
+- `src/shared/orion-visuals.mjs` mantém o cálculo de câmera, raycast de visibilidade e
+  atualização determinística de partículas sem DOM; `src/client/lighting.mjs` desenha
+  a oclusão, memória fraca de áreas vistas, emissores e pós-processo em buffers leves.
+  A opção de qualidade Baixa/Média/Alta reduz as resoluções internas e a quantidade de
+  raios/fontes/partículas; “Reduzir efeitos” desativa o pós-processo e partículas.
+- A cena ordena atores e objetos pela profundidade e desenha sombras elípticas,
+  emissivos e partículas simples sem novos assets pesados. `?debug=1` mostra o FPS.
 - `src/client/orion-interface.mjs` mantém uma fila priorizada, sem sobreposição, com
   deduplicação, limite de frequência, rádio digitado, legendas, avisos e preferência
   de efeitos reduzidos. O retrato usa o sprite existente do jogador.
 - Cada cliente online mostra seu próprio HUD e o estado/direção do parceiro. Os botões
   de ordens rápidas enviam apenas mensagens de interface; o transporte é WebSocket.
+- A abertura/menu e a sala de espera são por aparelho. A sala retransmite apenas
+  presença, pronto e aparência cosmética; pausa e opções permanecem locais, e a
+  simulação/regras do jogo não são alteradas por essas telas.
+- A interface móvel prioriza paisagem, áreas seguras, controles contextuais e HUD
+  compacto. A tela inicial usa estrelas e silhueta da nave geradas em CSS porque não
+  há arte `public/assets/ui/menu-bg.png`; a fonte Silkscreen é distribuída com OFL.
 - A interferência visual usa o alerta local disponível. O snapshot online atual não
   fornece alerta de infectados, portanto esse efeito não representa ameaça online.
 - O service worker foi atualizado para cachear a camada visual, o catálogo, a fonte e
   os módulos de cliente relacionados.
+
+## História e progressão
+
+- `public/data/objectives.json` define a cadeia do capítulo; `src/shared/objectives.mjs`
+  deriva o objetivo atual de itens, portas, terminais, energia, salas visitadas e flags
+  do mundo. No co-op, o servidor mantém um único progresso para a sala.
+- O progresso, salas visitadas e tempo do jogo são persistidos no save local (formato 3)
+  e no save da sala online. Saves anteriores são migrados e ignoram o antigo segundo
+  ator no modo solo.
+- `public/data/terminais.json` contém gravações em português e a transmissão final da
+  ORION-IA. O pensamento do protagonista usa o passo `thought`, sem falas do J2.
+- O solo não cria nem desenha acompanhante; jogador caído encerra a partida e permite
+  tentar novamente a partir do último autosave.
+- A Engenharia inicia sem energia auxiliar; o cartão nível 1 está na Ala Médica e o
+  fusível no Hangar. O painel auxiliar da Engenharia libera a porta do Laboratório.
+  No Reator, o fusível inicia uma sequência de painéis com janela de 20 s no solo; no
+  co-op, jogadores diferentes acionam cada painel. A porta de carga pesada requer
+  dois tripulantes próximos no co-op e a ferramenta no solo. As variantes ficam nos
+  próprios objetos dos mapas.
+- A sequência foi ajustada para corresponder aos itens e travas reais dos mapas:
+  lanterna → saída dos Alojamentos → cartão 1 e gravação 0417 → energia auxiliar →
+  registros e cartão 2 do Laboratório → fusível no Hangar → energia principal no
+  Reator → transmissão da Ponte e fim do capítulo.
 
 ## Como rodar
 
@@ -76,6 +116,19 @@ npm run dev
 Abra `http://localhost:8080/`. O servidor HTTP entrega `public/` na raiz e expõe os módulos em `/src`; o mesmo servidor aceita WebSocket. A porta padrão é 8080 e pode ser alterada com `PORT`.
 
 O service worker não é registrado em `localhost`, `127.0.0.1` ou subdomínios `.localhost`, salvo com `?sw=1`. Em produção, o cache usa versão explícita no nome.
+
+## GitHub Pages
+
+O workflow `.github/workflows/pages.yml` publica automaticamente após push em `main`.
+No GitHub, configure **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+O comando `npm run build:pages` monta `dist/` com os arquivos de `public/` e os módulos
+de navegador de `src/client/` e `src/shared/`, usando caminhos relativos compatíveis
+com o subcaminho do repositório no Pages.
+
+O GitHub Pages é estático e não executa Node nem WebSocket. Por isso, esse build mantém
+o modo solo disponível e desativa a entrada do co-op com uma mensagem explicativa.
+Para reativar co-op, hospede `src/server/index.mjs` em um serviço Node acessível por
+`wss://` e configure o cliente para usar esse endpoint externo.
 
 ## Como testar
 

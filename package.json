@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "node src/server/index.mjs",
     "server": "node src/server/index.mjs",
+    "build:pages": "node tools/build-pages.mjs",
     "test": "node --test",
     "test:quick": "node --test tests/unit/orion-enemies.test.mjs",
     "test:e2e": "playwright test tests/e2e",

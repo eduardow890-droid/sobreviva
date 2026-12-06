@@ -1,4 +1,4 @@
-export const SAVE_FORMAT_VERSION = 2;
+export const SAVE_FORMAT_VERSION = 3;
 
 function clone(value) {
   return value == null ? value : JSON.parse(JSON.stringify(value));
@@ -65,6 +65,8 @@ export function createSaveSnapshot({
   flags = {},
   objective = '',
   objectiveRoom = null,
+  objectiveProgress = {},
+  time = 0,
   readings = {},
   world = emptyWorld(),
 }) {
@@ -76,12 +78,14 @@ export function createSaveSnapshot({
     flags: clone(flags),
     objective,
     objectiveRoom,
+    objectiveProgress: clone(objectiveProgress),
+    time: Math.max(0, Number(time) || 0),
     readings: clone(readings),
     world: clone(world),
   };
 }
 
-export function migrateSave(input) {
+export function migrateSave(input, { maxPlayers = 2 } = {}) {
   let source = input;
   if (typeof input === 'string') {
     try {
@@ -106,7 +110,7 @@ export function migrateSave(input) {
   }
 
   const players = Array.isArray(source.players)
-    ? source.players.slice(0, 2).map(normalizePlayer)
+    ? source.players.slice(0, Math.max(1, Number(maxPlayers) || 1)).map(normalizePlayer)
     : [];
   const world = source.world && typeof source.world === 'object'
     ? normalizeWorld(source.world)
@@ -114,7 +118,8 @@ export function migrateSave(input) {
 
   return {
     ok: true,
-    migrated: version !== SAVE_FORMAT_VERSION,
+    migrated: version !== SAVE_FORMAT_VERSION
+      || (Array.isArray(source.players) && source.players.length > players.length),
     save: {
       version: SAVE_FORMAT_VERSION,
       room: source.room,
@@ -123,6 +128,9 @@ export function migrateSave(input) {
       flags: source.flags && typeof source.flags === 'object' ? clone(source.flags) : {},
       objective: typeof source.objective === 'string' ? source.objective : '',
       objectiveRoom: typeof source.objectiveRoom === 'string' ? source.objectiveRoom : null,
+      objectiveProgress: source.objectiveProgress && typeof source.objectiveProgress === 'object'
+        ? clone(source.objectiveProgress) : {},
+      time: Math.max(0, Number(source.time) || 0),
       readings: source.readings && typeof source.readings === 'object' ? clone(source.readings) : {},
       world,
     },

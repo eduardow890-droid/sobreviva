@@ -1,12 +1,14 @@
 import {
   addInventoryItem, advanceManualDoor, checkDoorAccess, createNoise,
   createPowerGrid, powerState, readTerminal, removeInventoryItem,
-  sectorForMap, setPowerState, useInventoryItem,
+  hasRequiredPower, sectorForMap, setPowerState, useInventoryItem,
   transferInventoryItem, transferKeyItem,
 } from './orion-systems.mjs';
 import { createFlashlightState, toggleFlashlight, updateFlashlight } from './orion-flashlight.mjs';
 import { connectedDestinations } from './orion-navigation.mjs';
 import { PLAYER_COLLISION_RADIUS, circleOverlapsRect, pushSpeed } from './orion-simulation.mjs';
+import { advanceObjectives, createObjectiveState, recordObjectiveRoom } from './objectives.mjs';
+import { activateTimedPuzzle } from './orion-puzzles.mjs';
 
 const clone = value => JSON.parse(JSON.stringify(value));
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -23,7 +25,7 @@ function seedFor(id) {
 }
 
 export function createState(maps, jogadores, {
-  items = {}, sectors = {}, navigation = {}, events = {}, terminals = {}, seed = 1,
+  items = {}, sectors = {}, navigation = {}, events = {}, terminals = {}, objectives = {}, seed = 1,
 } = {}) {
   const mapTable = Array.isArray(maps)
     ? Object.fromEntries(maps.map(map => [map.id, map]))
@@ -43,27 +45,83 @@ export function createState(maps, jogadores, {
       inventory: [null, null, null, null], keyItems: [], equippedWeapon: 'punho',
       flashlight: createFlashlightState({ seed: seedFor(`${seed}:${id}`) }),
       hidden: false, downed: false, actionLatch: {}, manualDoor: null, command: {},
-      noiseCooldowns: {},
+      noiseCooldowns: {}, lastEventOutputSequence: 0, lastMessageSequence: 0,
     };
   }
   const grid = createPowerGrid(sectors);
+  const objectiveProgress = createObjectiveState(objectives);
+  recordObjectiveRoom(objectiveProgress, startRoom);
   return {
     version: 1, time: 0, sequence: 0, startRoom, players,
     maps: clone(mapTable),
     world: Object.fromEntries(Object.entries(mapTable).map(([id, map]) => [
       id, { objects: clone(map.objects || []), readings: [] },
     ])),
-    power: grid, flags: {}, objective: '', objectiveRoom: null,
+    power: grid, flags: {}, objective: '', objectiveRoom: null, objectiveTarget: null,
+    objectiveDescription: '', objectiveProgress, objectives: clone(objectives),
     events: clone(events), eventState: { elapsed: 0, queue: null, index: 0, wait: 0 },
     pendingTriggers: [],
-    eventOutput: [], noise: [], items: clone(items), terminals: clone(terminals),
+    eventOutput: [], eventOutputSequence: 0, noise: [], items: clone(items), terminals: clone(terminals),
     navigation: clone(navigation), seed: Number(seed) >>> 0,
-    messages: [], inputLocked: false,
+    messages: [], messageSequence: 0, inputLocked: false,
   };
 }
 
 function currentMap(state, player) {
   return state.maps[player.room];
+}
+
+function objectiveFacts(state) {
+  const rooms = Object.fromEntries(Object.entries(state.world).map(([id, room]) => [
+    id, room.objects || [],
+  ]));
+  for (const [id, map] of Object.entries(state.maps)) {
+    rooms[id] ||= map.objects || [];
+  }
+  const readTerminals = Object.values(state.world)
+    .flatMap(room => room.readings || []);
+  const openDoors = Object.values(rooms).flat()
+    .filter(object => object.state === 'open' || object.open)
+    .map(object => object.id);
+  return {
+    items: [...new Set(Object.values(state.players).flatMap(player =>
+      [...(player.inventory || []), ...(player.keyItems || [])].filter(Boolean)))],
+    openDoors,
+    readTerminals,
+    power: state.power.states,
+    visitedRooms: state.objectiveProgress.visitedRooms,
+    flags: state.flags,
+  };
+}
+
+function updateObjectives(state, dt = 0) {
+  const result = advanceObjectives(state.objectives, state.objectiveProgress, objectiveFacts(state), dt);
+  state.objective = result.current?.title || '';
+  state.objectiveDescription = result.current?.description || '';
+  state.objectiveRoom = result.current?.target?.room || null;
+  state.objectiveTarget = result.current?.target?.object || null;
+  if (result.chapter1Complete) state.flags.chapter1Complete = true;
+}
+
+function emitEventOutput(state, output) {
+  state.eventOutputSequence += 1;
+  state.eventOutput.push({ ...output, sequence: state.eventOutputSequence });
+  if (state.eventOutput.length > 128) state.eventOutput.shift();
+}
+
+function emitMessage(state, message) {
+  state.messageSequence += 1;
+  state.messages.push({ ...message, sequence: state.messageSequence });
+  if (state.messages.length > 128) state.messages.shift();
+}
+
+function applyPuzzleEffects(state, effects, playerId) {
+  for (const [sector, nextState] of Object.entries(effects.power || {})) {
+    const result = setPowerState(state.power, sector, nextState);
+    state.power = result.grid;
+    if (!result.ok) emitMessage(state, { playerId, text: result.message });
+  }
+  Object.assign(state.flags, effects.flags || {});
 }
 
 function solidRects(state, player, except = null) {
@@ -120,6 +178,27 @@ function interact(state, player, command) {
     .sort((a, b) => Math.hypot(player.x - center(a).x, player.y - center(a).y)
       - Math.hypot(player.x - center(b).x, player.y - center(b).y))[0];
   if (!target) return;
+  const puzzle = activateTimedPuzzle(objects, player, target, state.time, 'cooperative');
+  if (puzzle.handled) {
+    if (puzzle.message) emitMessage(state, { playerId: player.id, text: puzzle.message });
+    if (puzzle.complete) applyPuzzleEffects(state, puzzle.effects, player.id);
+    return;
+  }
+  if (target.powerAction) {
+    const action = target.powerAction;
+    if (action.keyItem && !player.keyItems.includes(action.keyItem)) {
+      emitMessage(state, { playerId: player.id, text: `${action.keyItem} necessário.` });
+      return;
+    }
+    const changes = action.states || { [action.sector]: action.state };
+    for (const [sector, nextState] of Object.entries(changes)) {
+      const result = setPowerState(state.power, sector, nextState);
+      state.power = result.grid;
+      if (!result.ok) emitMessage(state, { playerId: player.id, text: result.message });
+    }
+    Object.assign(state.flags, action.flags || {});
+    return;
+  }
   if (target.itemPickup && target.loot?.length) {
     const item = target.loot[0];
     const definition = state.items.items?.[item] || {};
@@ -127,7 +206,7 @@ function interact(state, player, command) {
       ? { ok: true, inventory: player.inventory, message: '' }
       : addInventoryItem(player.inventory, item);
     if (!result.ok) {
-      state.messages.push({ playerId: player.id, text: result.message });
+      emitMessage(state, { playerId: player.id, text: result.message });
       return;
     }
     if (definition.category === 'key') player.keyItems.push(item);
@@ -149,30 +228,41 @@ function interact(state, player, command) {
     if (target.loot?.length) {
       const item = target.loot[0];
       const definition = state.items.items?.[item] || {};
-      if (definition.category === 'key') player.keyItems.push(item);
-      else {
+      let collected = false;
+      if (definition.category === 'key') {
+        if (!player.keyItems.includes(item)) player.keyItems.push(item);
+        collected = true;
+      } else {
         const result = addInventoryItem(player.inventory, item);
-        if (!result.ok) state.messages.push({ playerId: player.id, text: result.message });
-        else player.inventory = result.inventory;
+        if (!result.ok) emitMessage(state, { playerId: player.id, text: result.message });
+        else {
+          player.inventory = result.inventory;
+          collected = true;
+        }
       }
-      if (!state.messages.some(message => message.playerId === player.id && message.text.includes('cheio'))) {
-        target.loot.shift();
-      }
+      if (collected) target.loot.shift();
     }
     emitNoise(state, player, 'door', 1);
     return;
   }
   if (target.interaction === 'door' || target.type === 'door') {
-    const sector = sectorForMap(state.power, player.room);
-    const access = checkDoorAccess(target.door, {
+  const door = target.door?.cooperative
+    ? { ...target.door, ...target.door.cooperative }
+    : target.door;
+  const sector = door?.powerSector || sectorForMap(state.power, player.room);
+  const nearbyPlayers = Object.values(state.players).filter(candidate =>
+    candidate.connected && candidate.room === player.room
+    && Math.hypot(candidate.x - center(target).x, candidate.y - center(target).y) <= 72).length;
+  const access = checkDoorAccess(door, {
       keyItems: player.keyItems,
       code: command.code || '',
       power: powerState(state.power, sector),
+    nearbyPlayers,
       buttonActivated: !!target.buttonActivated,
       manualComplete: !!command.manualComplete,
     });
     if (!access.allowed) {
-      state.messages.push({ playerId: player.id, text: access.message });
+      emitMessage(state, { playerId: player.id, text: access.message });
       return;
     }
     target.state = target.state === 'open' ? 'closed' : 'open';
@@ -183,22 +273,61 @@ function interact(state, player, command) {
     return;
   }
   if (target.interaction === 'button') {
+    const linked = objects.find(object => object.id === target.target);
+    if (!linked) {
+      emitMessage(state, { playerId: player.id, text: 'Painel sem resposta.' });
+      return;
+    }
+    const door = linked.door?.cooperative
+      ? { ...linked.door, ...linked.door.cooperative }
+      : linked.door;
+    const sector = door?.powerSector || sectorForMap(state.power, player.room);
+    const nearbyPlayers = Object.values(state.players).filter(candidate =>
+      candidate.connected && candidate.room === player.room
+      && Math.hypot(candidate.x - center(linked).x, candidate.y - center(linked).y) <= 72).length;
+    const access = checkDoorAccess(door, {
+      keyItems: player.keyItems,
+      code: command.code || '',
+      power: powerState(state.power, sector),
+      nearbyPlayers,
+      buttonActivated: true,
+    });
+    if (!access.allowed) {
+      emitMessage(state, { playerId: player.id, text: access.message });
+      return;
+    }
     target.buttonActivated = true;
-    const linked = objects.find(object => object.door?.buttonId === target.id);
-    if (linked) linked.state = 'open';
+    linked.state = 'open';
+    linked.sprite = linked.spriteOpen || 'porta-aberta';
     return;
   }
   if (target.interaction === 'use') {
     const result = readTerminal(state.terminals, target.id, target.sprite,
       state.world[player.room].readings);
     if (result.ok) {
+      const sector = result.record.powerSector || sectorForMap(state.power, player.room);
+      const currentPower = powerState(state.power, sector);
+      if (!hasRequiredPower(currentPower, result.record.minimumPower || 'auxiliar')) {
+        emitMessage(state, {
+          playerId: player.id,
+          text: `Terminal sem energia suficiente (necessária: ${result.record.minimumPower || 'auxiliar'}).`,
+        });
+        return;
+      }
       state.world[player.room].readings = result.readIds;
-      state.messages.push({ playerId: player.id, terminal: result.record });
+      emitMessage(state, { playerId: player.id, terminal: result.record });
+      if (result.record.radio && !result.alreadyRead) {
+        emitEventOutput(state, {
+          type: 'radio',
+          speaker: result.record.radio.speaker || 'ORION-IA',
+          text: result.record.radio.text || '',
+        });
+      }
     } else if (target.loot?.length) {
       const item = target.loot.shift();
       player.keyItems.push(item);
     } else {
-      state.messages.push({ playerId: player.id, text: result.message });
+      emitMessage(state, { playerId: player.id, text: result.message });
     }
   }
 }
@@ -219,19 +348,17 @@ function applyIntent(state, player, intent) {
     if (result.ok) {
       player.inventory = result.inventory;
       Object.assign(player, result.actor);
-    } else state.messages.push({ playerId: player.id, text: result.message });
+    } else emitMessage(state, { playerId: player.id, text: result.message });
   } else if (intent.type === 'power') {
     const result = setPowerState(state.power, intent.sector, intent.state);
     state.power = result.grid;
-    if (!result.ok) state.messages.push({ playerId: player.id, text: result.message });
-  } else if (intent.type === 'flag' && typeof intent.name === 'string') {
-    state.flags[intent.name] = intent.value ?? true;
+    if (!result.ok) emitMessage(state, { playerId: player.id, text: result.message });
   } else if (intent.type === 'transfer' || intent.type === 'transfer-key') {
     const partner = Object.values(state.players).find(candidate =>
       candidate.connected && candidate.id !== player.id && candidate.room === player.room
       && Math.hypot(candidate.x - player.x, candidate.y - player.y) <= 72);
     if (!partner) {
-      state.messages.push({ playerId: player.id, text: 'Parceiro precisa estar próximo.' });
+      emitMessage(state, { playerId: player.id, text: 'Parceiro precisa estar próximo.' });
       return;
     }
     if (intent.type === 'transfer') {
@@ -239,13 +366,13 @@ function applyIntent(state, player, intent) {
       if (result.ok) {
         player.inventory = result.from;
         partner.inventory = result.to;
-      } else state.messages.push({ playerId: player.id, text: result.message });
+      } else emitMessage(state, { playerId: player.id, text: result.message });
     } else {
       const result = transferKeyItem(player.keyItems, partner.keyItems, String(intent.itemId || ''));
       if (result.ok) {
         player.keyItems = result.from;
         partner.keyItems = result.to;
-      } else state.messages.push({ playerId: player.id, text: 'Item-chave indisponível.' });
+      } else emitMessage(state, { playerId: player.id, text: 'Item-chave indisponível.' });
     }
   }
 }
@@ -288,9 +415,13 @@ function advanceEvents(state, dt) {
     case 'wait': runtime.wait = Math.max(0, Number(step.seconds) || 0); break;
     case 'pa':
     case 'dialog':
-      state.eventOutput.push({ type: step.type, speaker: step.speaker || '', text: step.text || '' });
+      emitEventOutput(state, { type: step.type, speaker: step.speaker || '', text: step.text || '' });
       if (step.type === 'pa') state.inputLocked = true;
       runtime.wait = Math.max(0, Number(step.duration) || Math.max(1.5, (step.text || '').length / 15));
+      break;
+    case 'thought':
+      emitEventOutput(state, { type: 'thought', text: step.text || '' });
+      runtime.wait = Math.max(0, Number(step.duration) || Math.max(1, (step.text || '').length / 22));
       break;
     case 'lockInput': state.inputLocked = true; break;
     case 'unlockInput': state.inputLocked = false; break;
@@ -313,7 +444,7 @@ function advanceEvents(state, dt) {
       if (object) object.state = step.state;
       break;
     }
-    default: state.eventOutput.push({ type: 'event', step: clone(step) });
+    default: emitEventOutput(state, { type: 'event', step: clone(step) });
   }
   runtime.index += 1;
   if (runtime.wait === 0 && runtime.queue && runtime.index >= runtime.queue.steps.length) {
@@ -404,7 +535,7 @@ export function step(state, commands, dt) {
       forceFailure: !!player.flashlight.forceFailurePending,
     });
     player.flashlight = flashlightResult.state;
-    if (flashlightResult.failed) state.messages.push({ playerId: player.id, type: 'flashlightFailure' });
+    if (flashlightResult.failed) emitMessage(state, { playerId: player.id, type: 'flashlightFailure' });
     player.flashlight.forceFailurePending = false;
     const connector = state.navigation.rooms?.[player.room]?.connector;
     if (connector && player.x >= connector.x && player.x <= connector.x + connector.w
@@ -418,6 +549,7 @@ export function step(state, commands, dt) {
       const entry = state.navigation.rooms?.[destination?.id]?.entry;
       if (destination && entry && state.maps[destination.id]) {
         player.room = destination.id;
+        recordObjectiveRoom(state.objectiveProgress, destination.id);
         player.x = entry.x;
         player.y = entry.y;
         player.pushing = null;
@@ -433,12 +565,19 @@ export function step(state, commands, dt) {
     });
   }
   advanceEvents(state, delta);
+  updateObjectives(state, delta);
   return state;
 }
 
 export function snapshot(state, playerId) {
   const player = state.players[playerId];
   const peers = Object.values(state.players).filter(candidate => candidate.id !== playerId);
+  const eventOutput = state.eventOutput.filter(output =>
+    output.sequence > (player?.lastEventOutputSequence || 0));
+  if (player && eventOutput.length) player.lastEventOutputSequence = eventOutput.at(-1).sequence;
+  const messages = state.messages.filter(message =>
+    message.sequence > (player?.lastMessageSequence || 0));
+  if (player && messages.length) player.lastMessageSequence = messages.at(-1).sequence;
   return {
     type: 'snapshot', sequence: state.sequence, paused: !!state.paused,
     inputLocked: !!state.inputLocked,
@@ -448,7 +587,10 @@ export function snapshot(state, playerId) {
     objects: player ? clone(state.world[player.room]?.objects || []) : [],
     power: clone(state.power.states), flags: clone(state.flags),
     objective: state.objective, objectiveRoom: state.objectiveRoom,
+    objectiveTarget: state.objectiveTarget,
+    objectiveDescription: state.objectiveDescription,
+    objectiveProgress: clone(state.objectiveProgress),
     destinations: clone(player?.destinations || []), partner: clone(peers[0] || null),
-    messages: clone(state.messages), eventOutput: clone(state.eventOutput),
+    messages: clone(messages), eventOutput: clone(eventOutput),
   };
 }

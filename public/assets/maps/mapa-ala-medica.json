@@ -309,7 +309,8 @@
    ],
    "solid": true,
    "movable": false,
-   "interaction": "open"
+   "interaction": "open",
+   "loot": ["cartao_nivel_1"]
   },
   {
    "id": "ala-medica-terminal-13",

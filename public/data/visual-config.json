@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "camera": {
+    "zoom": 2,
+    "minZoom": 0.45,
+    "cellSize": 32,
+    "minVisibleCells": { "width": 12, "height": 7 },
+    "smoothing": 10,
+    "pixelSnap": true,
+    "shakeMax": 8
+  },
+  "qualityProfiles": {
+    "low": {
+      "renderScale": 0.72,
+      "lightingScale": 0.38,
+      "postScale": 0.35,
+      "rayCount": 48,
+      "maxSources": 3,
+      "maxParticles": 16
+    },
+    "medium": {
+      "renderScale": 0.88,
+      "lightingScale": 0.52,
+      "postScale": 0.5,
+      "rayCount": 80,
+      "maxSources": 5,
+      "maxParticles": 36
+    },
+    "high": {
+      "renderScale": 1,
+      "lightingScale": 0.68,
+      "postScale": 0.65,
+      "rayCount": 112,
+      "maxSources": 8,
+      "maxParticles": 60
+    }
+  },
+  "lighting": {
+    "memoryEnabled": true,
+    "memoryOpacity": 0.14,
+    "memoryScale": 0.25,
+    "updateInterval": 0.08,
+    "softEdge": 0.16,
+    "emergencyAmbient": 0.18,
+    "emissiveSprites": {
+      "terminal": { "radius": 72, "intensity": 0.16, "color": "116,205,202" },
+      "painel": { "radius": 68, "intensity": 0.15, "color": "226,174,102" },
+      "tela": { "radius": 104, "intensity": 0.2, "color": "110,198,226", "pulse": true, "pulseHz": 0.7 },
+      "janela": { "radius": 128, "intensity": 0.16, "color": "120,176,204" },
+      "luz-emergencia": { "radius": 92, "intensity": 0.23, "color": "220,54,48", "pulse": true, "pulseHz": 0.8 },
+      "nucleo-reator": { "radius": 184, "intensity": 0.28, "color": "255,115,45", "origin": "center", "pulse": true, "pulseHz": 0.24 }
+    }
+  },
+  "postProcess": {
+    "minimumTension": 0.22,
+    "vignette": 0.3,
+    "grain": 0.035,
+    "chromatic": 0.045
+  },
+  "particles": {
+    "walkInterval": 0.16,
+    "runInterval": 0.075,
+    "environmentInterval": 0.55
+  }
+}

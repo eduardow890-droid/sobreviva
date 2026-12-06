@@ -9,10 +9,10 @@
       "steps": [
         { "type": "lights", "sector": "all", "state": "on", "level": 1 },
         { "type": "ventilation", "level": 0.65 },
-        { "type": "companion", "action": "say", "text": "Você descansou alguma coisa?", "duration": 3.2 },
-        { "type": "hint", "id": "move", "text": "WASD/setas: mover · P2 usa IJKL ou gamepad", "duration": 4 },
+        { "type": "thought", "text": "Preciso levantar. Ainda há gente viva nesta nave.", "duration": 2.8 },
+        { "type": "hint", "id": "move", "text": "Use WASD ou as setas para se mover.", "duration": 4 },
         { "type": "wait", "seconds": 9 },
-        { "type": "companion", "action": "say", "text": "Vamos conferir os armários antes de sair.", "duration": 3.2 },
+        { "type": "thought", "text": "A lanterna deve estar em um dos armários.", "duration": 2.6 },
         { "type": "hint", "id": "interact", "text": "E: interagir · segure E para empurrar", "duration": 4 },
         { "type": "wait", "seconds": 16.6 },
         { "type": "lights", "sector": "all", "state": "emergency", "level": 0.48, "pulse": true, "pulseHz": 0.9 },
@@ -39,7 +39,6 @@
         { "type": "sfx", "name": "scream" },
         { "type": "wait", "seconds": 1.5 },
         { "type": "spawn", "enemy": "infectado", "room": "alojamentos", "x": 448, "y": 416, "speed": 16 },
-        { "type": "objective", "text": "Encontre uma lanterna" },
         { "type": "unlockInput" },
         { "type": "flag", "name": "introDone", "value": true }
       ]

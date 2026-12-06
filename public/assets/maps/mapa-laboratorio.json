@@ -371,7 +371,7 @@
    "type": "door",
    "state": "closed",
    "locked": false,
-   "door": { "kind": "card", "level": 2 }
+   "door": { "kind": "power", "minimumPower": "auxiliar", "powerSector": "engenharia" }
   },
   {
    "id": "laboratorio-porta-btn-fora",

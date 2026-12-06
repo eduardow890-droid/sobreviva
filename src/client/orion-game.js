@@ -28,10 +28,18 @@ import {
   createSaveSnapshot, migrateSave, restoreRoomWorld, snapshotRoomWorld,
 } from '../shared/orion-save.mjs';
 import {
+  advanceObjectives, createObjectiveState, objectiveById, recordObjectiveRoom,
+  recordObjectiveRoute,
+} from '../shared/objectives.mjs';
+import { activateTimedPuzzle } from '../shared/orion-puzzles.mjs';
+import {
+  cameraOffsets, collectEmissiveSources, createParticlePool, emitParticle,
+  nextParticleRandom, resetParticlePool, updateCameraView, updateParticlePool,
+} from '../shared/orion-visuals.mjs';
+import {
   DATA_FILES, SPRITE_FILES, dataUrl, mapDataUrl, mapImageUrl, spriteUrl,
 } from '../shared/paths.mjs';
 import { EventRunner } from '../shared/event-runner.mjs';
-import { CompanionSystem } from '../shared/companion.mjs';
 import { LightingSystem } from './lighting.mjs';
 import { AudioBus } from './audio-bus.mjs';
 import { FurnitureAtlas } from './furniture-sprites.mjs';
@@ -41,11 +49,13 @@ import { OrionInterface } from './orion-interface.mjs';
 (() => {
   'use strict';
 
+  document.body.classList.add('menu-state');
   const canvas = document.querySelector('#orion');
   const ctx = canvas.getContext('2d');
   const loading = document.querySelector('#loading');
   const dialogElement = document.querySelector('#dialog');
   let interfaceUi = null;
+  let visualConfig = null;
   let lastDialogMessage = '';
   const dialog = {
     get textContent() { return lastDialogMessage; },
@@ -56,7 +66,9 @@ import { OrionInterface } from './orion-interface.mjs';
     },
   };
   const objectiveText = document.querySelector('#objective-text');
+  const objectiveDescription = document.querySelector('#objective-description');
   const objectiveArrow = document.querySelector('#objective-arrow');
+  const objectiveUpdate = document.querySelector('#objective-update');
   const inventoryPanel = document.querySelector('#inventory-panel');
   const inventoryContent = document.querySelector('#inventory-content');
   const terminalPanel = document.querySelector('#terminal-panel');
@@ -64,43 +76,213 @@ import { OrionInterface } from './orion-interface.mjs';
   const startPanel = document.querySelector('#start-panel');
   const shipMapPanel = document.querySelector('#ship-map-panel');
   const gameOverPanel = document.querySelector('#game-over-panel');
+  const chapterEndPanel = document.querySelector('#chapter-end-panel');
   const objectivesPanel = document.querySelector('#objectives-panel');
   const gameMenuPanel = document.querySelector('#game-menu-panel');
+  const coopPanel = document.querySelector('#coop-panel');
+  const lobbyPanel = document.querySelector('#coop-lobby-panel');
+  const optionsPanel = document.querySelector('#options-panel');
+  const titleScreen = document.querySelector('#title-screen');
+  const objectivePanel = document.querySelector('#objective');
   const transitionFade = document.querySelector('#transition-fade');
   const progress = document.querySelector('#interaction-progress');
   const params = new URLSearchParams(location.search);
-  const onlineMode = params.has('online');
+  const onlineEnabled = document.documentElement.dataset.onlineEnabled !== 'false';
+  const onlineMode = params.has('online') && onlineEnabled;
   const localTwo = params.get('mode') === 'local2' && params.get('debug') === '1';
   const SAVE_KEY = 'sobreviva.orion.save';
-  const FLAGS_KEY = 'sobreviva.orion.flags';
+  const OPTIONS_KEY = 'sobreviva.orion.options';
   const keys = new Set();
   const DIR = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-  const FRAME_W = 32, FRAME_H = 40, SCALE = 1.6, CAMERA_ZOOM = 1.2;
+  const FRAME_W = 32, FRAME_H = 40, SCALE = 1.6;
 
   const state = {
     room: null, map: null, atlas: null, player: null, player2: null, zombies: [],
-    time: 0, cameraShake: 0, cameraStrength: 0, cameraX: 0, cameraY: 0,
+    time: 0, cameraShake: 0, cameraStrength: 0, cameraX: 0, cameraY: 0, cameraZoom: 2,
     cameraInitialized: false, inputLocked: false,
     inventory: [null, null, null, null], stats: { hunger: 100, thirst: 100, fatigue: 0, stamina: 100 },
-    objective: null, objectiveRoom: null, buttons: [], transitioning: false,
+    objective: null, objectiveRoom: null, objectiveTarget: null, objectiveDescription: '',
+    objectiveDefinition: null, objectiveProgress: null, currentObjectiveId: null,
+    objectiveNoticeUntil: 0, autoHintObjectiveId: null,
+    buttons: [], transitioning: false,
     accessDeniedCooldown: 0, power: null, itemDefinitions: null, terminalDefinitions: null,
     powerDefinition: null, enemyDefinition: null, spawnDefinition: null,
     pendingCodeDoor: null, pendingCodeActor: null, uiLocked: false,
     flashlightInstability: 0,
     navigation: null, world: { rooms: {}, dropCounter: 0 }, saveCandidate: null,
     gameActive: false, gameOver: false, connectorArmed: false, autosaveElapsed: 0,
-    transit: null, transitionTimer: null, parkedPlayer2: null,
+    transit: null, transitionTimer: null,
     onlinePartner: null, onlineDestinations: [], networkInputTime: 0, pendingTravel: null,
     pendingDoorCode: '',
     networkStatus: 'conectando', uiMessages: null, hudCache: {}, hudUpdateElapsed: 0,
     lastDestinationPromptKey: null,
     touchVector: { x: 0, y: 0 },
+    canvasScale: 1, fps: 0, fpsFrames: 0, fpsElapsed: 0,
+    visualParticles: null, visualRoom: null, dustTimer: 0, environmentTimer: 0,
+    lobbyReady: false, lobbyPlayers: {}, appearance: 'amber', objectiveExpandedUntil: 0,
+    objectiveExpanded: false, chapterEndShown: false, chapterEndPending: false,
+    touchActivityTimer: null, optionsReturnPanel: null, options: {
+      volume: 0.55, captions: true, reducedEffects: false, interfaceSize: 'medium',
+      controlSide: 'right', cleanHud: false, quality: 'medium',
+    },
   };
 
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const loadJson = (src) => fetch(src).then(r => { if (!r.ok) throw new Error(`Falha ao carregar ${src}`); return r.json(); });
   const loadImage = (src) => new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = () => reject(new Error(`Falha ao carregar ${src}`)); i.src = src; });
+
+  function applyMenuCopy(messages) {
+    const copy = messages.menu || {};
+    for (const element of document.querySelectorAll('[data-ui-copy]')) {
+      const text = copy[element.dataset.uiCopy];
+      if (text) element.textContent = text;
+    }
+    for (const [selector, key] of [
+      ['#title-start', 'start'], ['#continue-game', 'continue'], ['#new-game', 'solo'],
+      ['#open-coop', 'coop'], ['#open-options', 'options'], ['#online-create', 'createRoom'],
+      ['#online-join', 'joinRoom'], ['#lobby-ready', 'ready'], ['#game-menu-close', 'resume'],
+      ['#pause-options', 'options'], ['#pause-quit', 'quit'], ['#touch-inventory', 'inventory'],
+    ]) {
+      const element = document.querySelector(selector);
+      if (element && copy[key]) element.textContent = copy[key];
+    }
+    document.querySelectorAll('[data-appearance]').forEach(button => {
+      const key = `suit${button.dataset.appearance[0].toUpperCase()}${button.dataset.appearance.slice(1)}`;
+      const ariaKey = `suitLabel${button.dataset.appearance[0].toUpperCase()}${button.dataset.appearance.slice(1)}`;
+      if (copy[key]) button.textContent = copy[key];
+      if (copy[ariaKey]) button.setAttribute('aria-label', copy[ariaKey]);
+    });
+    document.querySelectorAll('#quick-signals [data-signal]').forEach(button => {
+      const text = messages.quickSignals?.[button.dataset.signal];
+      if (text) button.textContent = text.toUpperCase();
+    });
+    document.querySelector('#lobby-partner-status').textContent = copy.waitingPartner || 'Aguardando parceiro…';
+    document.querySelector('#lobby-ready-status').textContent = copy.waitingReady || 'Aguardando você ficar pronto.';
+    document.querySelector('#orientation-prompt').textContent = copy.rotateDevice || 'Gire o aparelho para jogar na horizontal.';
+    document.querySelector('#context-label').textContent = copy.interact || 'Interagir';
+    document.querySelector('#touch-drawer [data-key="shift"]')?.setAttribute('aria-label', copy.run || 'Correr');
+    const coopUnavailableNote = document.querySelector('#coop-unavailable-note');
+    coopUnavailableNote.hidden = onlineEnabled;
+    coopUnavailableNote.textContent = copy.coopUnavailableMessage || '';
+    document.querySelector('#online-create').disabled = !onlineEnabled;
+    document.querySelector('#online-room-code').disabled = !onlineEnabled;
+    document.querySelector('#online-join').disabled = !onlineEnabled;
+  }
+
+  function persistOptions() {
+    try {
+      localStorage.setItem(OPTIONS_KEY, JSON.stringify({ ...state.options, appearance: state.appearance }));
+    } catch (error) {
+      console.error('Falha ao salvar opções da interface.', error);
+    }
+  }
+
+  function resetVisualRoom(roomId) {
+    let seed = 2166136261;
+    for (const char of String(roomId)) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619);
+    if (state.visualParticles) resetParticlePool(state.visualParticles, seed);
+    state.visualRoom = roomId;
+    state.dustTimer = 0;
+    state.environmentTimer = 0;
+  }
+
+  function applyOptions() {
+    const {
+      volume, captions, reducedEffects, interfaceSize, controlSide, cleanHud, quality,
+    } = state.options;
+    audio.setVolume(volume);
+    lighting.reduced = reducedEffects;
+    interfaceUi?.setReducedEffects(reducedEffects);
+    if (lighting.quality !== quality && visualConfig?.qualityProfiles?.[quality]) {
+      lighting.setQuality(quality, visualConfig.qualityProfiles[quality]);
+      if (state.visualParticles) {
+        state.visualParticles = createParticlePool(
+          visualConfig.qualityProfiles[quality].maxParticles,
+          state.visualParticles.seed,
+        );
+      }
+      resizeCanvas();
+    }
+    document.documentElement.classList.toggle('captions-off', !captions);
+    document.documentElement.classList.toggle('ui-small', interfaceSize === 'small');
+    document.documentElement.classList.toggle('ui-large', interfaceSize === 'large');
+    document.documentElement.classList.toggle('controls-left', controlSide === 'left');
+    document.documentElement.classList.toggle('clean-hud', cleanHud);
+    document.querySelector('#volume-setting').value = String(volume);
+    document.querySelector('#captions-setting').checked = captions;
+    document.querySelector('#reduced-effects').checked = reducedEffects;
+    document.querySelector('#ui-size-setting').value = interfaceSize;
+    document.querySelector('#graphics-quality-setting').value = quality;
+    document.querySelector('#control-side-setting').value = controlSide;
+    document.querySelector('#clean-hud-setting').checked = cleanHud;
+    document.querySelectorAll('[data-appearance]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.appearance === state.appearance));
+    });
+    document.querySelector('#lobby-character-preview').dataset.suit = state.appearance;
+  }
+
+  function loadOptions() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(OPTIONS_KEY) || '{}');
+      if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+        const savedVolume = Number(saved.volume);
+        state.options = {
+          ...state.options,
+          volume: Number.isFinite(savedVolume) ? clamp(savedVolume, 0, 1) : state.options.volume,
+          captions: saved.captions !== false,
+          reducedEffects: saved.reducedEffects === true,
+          interfaceSize: ['small', 'medium', 'large'].includes(saved.interfaceSize) ? saved.interfaceSize : 'medium',
+          controlSide: ['left', 'right'].includes(saved.controlSide) ? saved.controlSide : 'right',
+          cleanHud: saved.cleanHud === true,
+          quality: ['low', 'medium', 'high'].includes(saved.quality) ? saved.quality : 'medium',
+        };
+        state.appearance = ['amber', 'cyan', 'violet'].includes(saved.appearance) ? saved.appearance : 'amber';
+      }
+    } catch (error) {
+      console.error('Falha ao ler opções da interface.', error);
+    }
+    applyOptions();
+  }
+
+  function openOptions(fromPanel = null) {
+    state.optionsReturnPanel = fromPanel;
+    if (fromPanel) fromPanel.hidden = true;
+    optionsPanel.hidden = false;
+  }
+
+  function showMainMenu() {
+    document.body.classList.add('menu-state');
+    titleScreen.hidden = true;
+    startPanel.hidden = false;
+    coopPanel.hidden = true;
+    lobbyPanel.hidden = true;
+    state.gameActive = false;
+    syncUiLock();
+  }
+
+  function updateLobbyState(players = {}) {
+    state.lobbyPlayers = players;
+    const partnerId = network?.playerId === 'player1' ? 'player2' : 'player1';
+    const partner = players[partnerId];
+    const copy = state.uiMessages?.menu || {};
+    document.querySelector('#lobby-partner-status').textContent = partner?.connected
+      ? `${copy.partnerConnected || 'Parceiro conectado'}${partner.ready ? ` · ${copy.partnerReady || 'pronto'}` : ''}`
+      : copy.waitingPartner || 'Aguardando parceiro…';
+    const readyStatus = document.querySelector('#lobby-ready-status');
+    const allReady = state.lobbyReady && partner?.connected && partner.ready;
+    if (allReady) {
+      readyStatus.textContent = copy.bothReady || 'Equipe pronta. Entrando…';
+      lobbyPanel.hidden = true;
+      document.body.classList.remove('menu-state');
+    } else if (state.lobbyReady) {
+      readyStatus.textContent = copy.waitingOtherReady || 'Pronto. Aguardando o parceiro.';
+    }
+    if (partner?.appearance) {
+      document.querySelector('.partner-avatar').dataset.appearance = partner.appearance;
+    }
+    syncUiLock();
+  }
 
   function actorAnimation(actor) {
     const isPlayer = actor === state.player || actor === state.player2;
@@ -259,6 +441,69 @@ import { OrionInterface } from './orion-interface.mjs';
     return powerState(state.power, sectorForMap(state.power, state.transit?.sourceRoom || state.room));
   }
 
+  function localObjectiveFacts() {
+    const rooms = { ...state.world.rooms };
+    if (state.room && state.map) rooms[state.room] = { objects: state.map.objects || [] };
+    const savedObjects = Object.values(rooms).flatMap(room => room.objects || []);
+    const readTerminals = Object.keys(runner?.flags || {})
+      .filter(key => key.startsWith('terminalRead:'))
+      .map(key => key.slice('terminalRead:'.length));
+    return {
+      items: [...new Set([state.player, state.player2].filter(Boolean).flatMap(actor =>
+        [...(actor.inventory || []), ...(actor.keyItems || [])].filter(Boolean)))],
+      openDoors: savedObjects.filter(object => object.state === 'open' || object.open)
+        .map(object => object.id),
+      readTerminals,
+      power: state.power?.states || {},
+      visitedRooms: state.objectiveProgress?.visitedRooms || [],
+      flags: runner?.flags || {},
+    };
+  }
+
+  function updateMissionObjectives(dt = 0) {
+    if (!state.objectiveDefinition || !state.objectiveProgress) return;
+    const previousId = state.currentObjectiveId;
+    const result = advanceObjectives(
+      state.objectiveDefinition,
+      state.objectiveProgress,
+      localObjectiveFacts(),
+      dt,
+    );
+    state.currentObjectiveId = result.current?.id || null;
+    state.objective = result.current?.title || '';
+    state.objectiveDescription = result.current?.description || '';
+    state.objectiveRoom = result.current?.target?.room || null;
+    state.objectiveTarget = result.current?.target?.object || null;
+    if (result.changed) {
+      state.objectiveNoticeUntil = state.time + 5;
+      state.objectiveExpandedUntil = state.time + 5;
+      state.objectiveExpanded = false;
+      objectiveUpdate.textContent = `OBJETIVO ATUALIZADO · ${result.current?.title || 'CAPÍTULO CONCLUÍDO'}`;
+      if (state.gameActive && !onlineMode) persistGame();
+    }
+    if (result.chapter1Complete) {
+      if (runner && !runner.flags.chapter1Complete) {
+        runner.flags.chapter1Complete = true;
+        runner.saveFlags();
+      }
+      if (state.gameActive) showChapterEnd();
+    }
+    if (result.hintDue && state.currentObjectiveId
+      && state.autoHintObjectiveId !== state.currentObjectiveId) {
+      state.autoHintObjectiveId = state.currentObjectiveId;
+      showCurrentObjectiveHint();
+    }
+    if (previousId !== state.currentObjectiveId && state.currentObjectiveId) {
+      state.autoHintObjectiveId = null;
+    }
+  }
+
+  function currentDoorDefinition(door) {
+    const definition = door?.door;
+    const variant = !onlineMode && !localTwo ? definition?.solo : definition?.cooperative;
+    return variant ? { ...definition, ...variant } : definition;
+  }
+
   function applySectorLighting() {
     const current = currentPowerState();
     const settings = {
@@ -324,17 +569,20 @@ import { OrionInterface } from './orion-interface.mjs';
   }
 
   function persistGame() {
-    if (!state.gameActive || !state.player || state.transit) return false;
+    if (onlineMode || !state.gameActive || !state.player || state.transit
+      || (!localTwo && state.player.downed)) return false;
     captureCurrentRoom();
     const flags = { ...(runner?.flags || {}) };
     const readings = Object.fromEntries(Object.entries(flags).filter(([key]) => key.startsWith('terminalRead:') || key.startsWith('terminalRecord:')));
     const snapshot = createSaveSnapshot({
       room: state.room,
-      players: [state.player, state.player2 || state.parkedPlayer2].filter(Boolean),
+      players: [state.player, state.player2].filter(Boolean),
       power: { states: { ...state.power.states } },
       flags,
       objective: state.objective || '',
       objectiveRoom: state.objectiveRoom,
+      objectiveProgress: state.objectiveProgress,
+      time: state.time,
       readings,
       world: state.world,
     });
@@ -364,7 +612,7 @@ import { OrionInterface } from './orion-interface.mjs';
         const snapshot = JSON.parse(JSON.stringify({
           room: state.room,
           camera: {
-            x: state.cameraX, y: state.cameraY, zoom: CAMERA_ZOOM,
+            x: state.cameraX, y: state.cameraY, zoom: state.cameraZoom,
             viewportWidth: canvas.width, viewportHeight: canvas.height,
           },
           players: [state.player, state.player2].filter(Boolean).map(actor => ({
@@ -549,9 +797,7 @@ import { OrionInterface } from './orion-interface.mjs';
     runner.flags['event:prologue-start'] = true;
     runner.saveFlags();
     state.inputLocked = false;
-    state.objective = 'Encontre uma lanterna';
-    state.objectiveRoom = state.room;
-    objectiveText.textContent = state.objective || '';
+    updateMissionObjectives();
     audio.setAlarm(false);
     audio.setVentilation(0);
     syncUiLock();
@@ -771,11 +1017,59 @@ import { OrionInterface } from './orion-interface.mjs';
   }
 
   function doorAccess(player, door, options = {}) {
-    return checkDoorAccess(door.door, {
+    const definition = currentDoorDefinition(door);
+    const nearbyPlayers = [state.player, state.player2].filter(actor => actor
+      && !actor.downed && (!actor.room || actor.room === player.room)
+      && distanceToRect(actor.x, actor.y, door) <= 72).length;
+    return checkDoorAccess(definition, {
       keyItems: player.keyItems,
-      power: powerState(state.power, sectorForMap(state.power, state.room)),
+      power: state.power.states[definition?.powerSector]
+        || powerState(state.power, sectorForMap(state.power, state.room)),
+      nearbyPlayers,
       ...options,
     });
+  }
+
+  function applyPuzzleEffects(effects) {
+    for (const [sector, nextState] of Object.entries(effects.power || {})) {
+      changePower(sector, nextState);
+    }
+    if (runner && effects.flags) {
+      Object.assign(runner.flags, effects.flags);
+      runner.saveFlags();
+    }
+  }
+
+  function activatePuzzle(player, object) {
+    const result = activateTimedPuzzle(
+      state.map.objects,
+      player,
+      object,
+      state.time,
+      localTwo ? 'cooperative' : 'solo',
+    );
+    if (!result.handled) return false;
+    if (result.message) dialog.textContent = result.message;
+    if (result.ok) emitPanelSparks(object);
+    if (result.complete) applyPuzzleEffects(result.effects);
+    return true;
+  }
+
+  function activatePowerAction(player, object) {
+    const action = object.powerAction;
+    if (action.keyItem && !player.keyItems.includes(action.keyItem)) {
+      dialog.textContent = `${action.keyItem} necessário.`;
+      return true;
+    }
+    const changes = action.states || { [action.sector]: action.state };
+    for (const [sector, nextState] of Object.entries(changes)) changePower(sector, nextState);
+    if (action.flags && runner) {
+      Object.assign(runner.flags, action.flags);
+      runner.saveFlags();
+    }
+    emitPanelSparks(object);
+    dialog.textContent = 'Energia auxiliar restaurada.';
+    return true;
   }
 
   function openDoor(player, door, options = {}) {
@@ -813,6 +1107,17 @@ import { OrionInterface } from './orion-interface.mjs';
     runner.flags[`terminalRead:${object.id}`] = true;
     runner.flags[`terminalRecord:${object.id}`] = { title: result.record.title, text: result.record.text };
     runner.saveFlags();
+    if (result.record.radio && !result.alreadyRead) {
+      interfaceUi.enqueue({
+        text: result.record.radio.text,
+        speaker: result.record.radio.speaker || 'ORION-IA',
+        channel: 'ORION-7 · CANAL AUTOMÁTICO',
+        category: 'communication',
+        mode: 'radio',
+        portrait: false,
+        priority: 100,
+      });
+    }
     document.querySelector('#terminal-title').textContent = result.record.title;
     document.querySelector('#terminal-text').textContent = `${result.record.text}${result.alreadyRead ? '\n\n[Registro já lido]' : ''}`;
     terminalPanel.hidden = false;
@@ -835,13 +1140,14 @@ import { OrionInterface } from './orion-interface.mjs';
     if (!object) return;
     runner?.interact({ object: object.id, room: state.room });
     if (object.interaction === 'door') {
-      if (object.door?.kind === 'manual') {
+      const definition = currentDoorDefinition(object);
+      if (definition?.kind === 'manual') {
         player.manualDoor = object;
         player.manualProgress = 0;
         dialog.textContent = `Segure E por ${object.door.holdSeconds || 2} s para abrir.`;
         return;
       }
-      if (object.door?.kind === 'code') { startCodeEntry(object, player); return; }
+      if (definition?.kind === 'code') { startCodeEntry(object, player); return; }
       openDoor(player, object);
     } else if (object.interaction === 'button') {
       const target = state.map.objects.find(o => o.id === object.target);
@@ -850,8 +1156,9 @@ import { OrionInterface } from './orion-interface.mjs';
         dialog.textContent = 'Painel sem resposta.';
         return;
       }
-      if (target.door?.kind === 'code') { startCodeEntry(target, player); return; }
-      if (target.door?.kind === 'manual') {
+      const definition = currentDoorDefinition(target);
+      if (definition?.kind === 'code') { startCodeEntry(target, player); return; }
+      if (definition?.kind === 'manual') {
         player.manualDoor = target;
         player.manualProgress = 0;
         dialog.textContent = `Segure E por ${target.door.holdSeconds || 2} s para abrir.`;
@@ -871,6 +1178,8 @@ import { OrionInterface } from './orion-interface.mjs';
       if (object.spriteOpen) object.sprite = object.open ? object.spriteOpen : object.spriteClosed || object.sprite;
       if (object.open) collectLoot(player, object);
     } else if (object.interaction === 'use' || object.interaction === 'pickup') {
+      if (object.puzzle && activatePuzzle(player, object)) return;
+      if (object.powerAction && activatePowerAction(player, object)) return;
       const collected = collectLoot(player, object);
       if (!collected && object.interaction === 'use') showTerminal(object);
       if (object.interaction === 'pickup' && collected) {
@@ -976,6 +1285,7 @@ import { OrionInterface } from './orion-interface.mjs';
     }
     const speed = actor.crouch ? 35 : actor.running ? 112 : 72;
     move(actor, command.x / len * speed * dt, command.y / len * speed * dt);
+    if (actor.moving && actor === state.player) emitWalkingDust(actor, dt);
     actor.noiseCooldown = Math.max(0, (actor.noiseCooldown || 0) - dt);
     if (actor.running && actor.moving && actor.noiseCooldown <= 0) {
       emitNoise('run', actor);
@@ -1092,7 +1402,9 @@ import { OrionInterface } from './orion-interface.mjs';
       target.hidingObjectId = null;
       target.pushing = null;
       target.moving = false;
-      dialog.textContent = `${target.id === 'player2' ? 'J2' : 'J1'} CAÍDO — segure E junto do parceiro para reanimar.`;
+      dialog.textContent = !localTwo && !onlineMode
+        ? 'Você caiu. A expedição terminou.'
+        : `${target.id === 'player2' ? 'J2' : 'J1'} CAÍDO — segure E junto do parceiro para reanimar.`;
     }
   }
 
@@ -1318,13 +1630,23 @@ import { OrionInterface } from './orion-interface.mjs';
 
   function syncUiLock() {
     state.uiLocked = !onlineMode && [
-      inventoryPanel, terminalPanel, codePanel, startPanel, shipMapPanel, gameOverPanel, gameMenuPanel,
+      inventoryPanel, terminalPanel, codePanel, startPanel, shipMapPanel, gameOverPanel,
+      chapterEndPanel, gameMenuPanel,
+      coopPanel, optionsPanel,
     ].some(panel => panel && !panel.hidden);
   }
 
   function closePanel(panel) {
     if (panel) panel.hidden = true;
+    if (panel === coopPanel && !onlineMode) startPanel.hidden = false;
     if (panel === gameMenuPanel) document.querySelector('#game-menu-toggle').setAttribute('aria-expanded', 'false');
+    if (panel === optionsPanel && state.optionsReturnPanel) {
+      state.optionsReturnPanel.hidden = false;
+      if (state.optionsReturnPanel === gameMenuPanel) {
+        document.querySelector('#game-menu-toggle').setAttribute('aria-expanded', 'true');
+      }
+      state.optionsReturnPanel = null;
+    }
     if (panel === codePanel) {
       state.pendingCodeDoor = null;
       state.pendingCodeActor = null;
@@ -1358,19 +1680,19 @@ import { OrionInterface } from './orion-interface.mjs';
 
   function updateCamera(dt = 0, snap = false) {
     if (!state.player || !state.map) return;
-    const viewWidth = canvas.width / CAMERA_ZOOM;
-    const viewHeight = canvas.height / CAMERA_ZOOM;
-    const targetX = clamp(state.player.x - viewWidth / 2, 0, Math.max(0, state.map.width - viewWidth));
-    const targetY = clamp(state.player.y - viewHeight / 2, 0, Math.max(0, state.map.height - viewHeight));
-    if (snap || !state.cameraInitialized) {
-      state.cameraX = targetX;
-      state.cameraY = targetY;
-      state.cameraInitialized = true;
-      return;
-    }
-    const follow = 1 - Math.exp(-10 * Math.max(0, dt));
-    state.cameraX += (targetX - state.cameraX) * follow;
-    state.cameraY += (targetY - state.cameraY) * follow;
+    const camera = updateCameraView(
+      { x: state.cameraX, y: state.cameraY, zoom: state.cameraZoom, initialized: state.cameraInitialized },
+      state.player,
+      state.map,
+      { width: canvas.width, height: canvas.height },
+      visualConfig.camera,
+      dt,
+      snap,
+    );
+    state.cameraX = camera.x;
+    state.cameraY = camera.y;
+    state.cameraZoom = camera.zoom;
+    state.cameraInitialized = camera.initialized;
   }
 
   async function loadRoom(id, {
@@ -1402,6 +1724,7 @@ import { OrionInterface } from './orion-interface.mjs';
     }
     state.room = roomId;
     state.map = map;
+    resetVisualRoom(roomId);
     state.mapImage = await loadImage(mapImageUrl(map.image));
     applySectorLighting();
     const configuredSpawn = spawnPoint === 'start' ? map.spawn?.start : map.spawn?.entry;
@@ -1422,13 +1745,14 @@ import { OrionInterface } from './orion-interface.mjs';
       if (!preservePositions) state.player2 = relocateActor(state.player2, spawn2.x, spawn2.y);
     }
     updateCamera(0, true);
-    if (companion.actor && !localTwo) { companion.actor.x = spawn.x - 48; companion.actor.y = spawn.y + 24; }
     state.zombies = onlineMode ? []
       : savedRoom
       ? JSON.parse(JSON.stringify(savedRoom.zombies || []))
       : enemiesFromSpawns(id, state.spawnDefinition, state.enemyDefinition, localTwo ? 2 : 1);
     if (savedRoom) state.world.dropCounter = Math.max(state.world.dropCounter, Number(savedRoom.dropCounter) || 0);
     state.connectorArmed = false;
+    if (!transitRoute) recordObjectiveRoom(state.objectiveProgress, id);
+    updateMissionObjectives();
     // A primeira sala é carregada antes do EventRunner existir.
     // Nas transições seguintes, o evento de entrada é disparado normalmente.
     if (!transitRoute && !onlineMode) runner?.trigger('onEnterRoom', { room: id });
@@ -1451,15 +1775,17 @@ import { OrionInterface } from './orion-interface.mjs';
     }
     const scale = SCALE * (isPlayer ? 1 : actor.scale || 1);
     const w = FRAME_W * scale, h = FRAME_H * scale;
+    const renderX = Math.round(actor.x * state.cameraZoom) / state.cameraZoom;
+    const renderY = Math.round(actor.y * state.cameraZoom) / state.cameraZoom;
     ctx.save();
     if (!isPlayer && actor.type === 'mutante') ctx.filter = 'hue-rotate(-18deg) saturate(1.25)';
     else if (!isPlayer && actor.type === 'rastejante') ctx.filter = 'saturate(0.7)';
     if (isPlayer && actor.downed) {
-      ctx.translate(actor.x, actor.y);
+      ctx.translate(renderX, renderY);
       ctx.rotate(Math.PI / 2);
       ctx.drawImage(sheet, f.sx, f.sy, FRAME_W, FRAME_H, -w / 2, -h + 12, w, h);
     } else {
-      ctx.drawImage(sheet, f.sx, f.sy, FRAME_W, FRAME_H, actor.x - w / 2, actor.y - h + 12, w, h);
+      ctx.drawImage(sheet, f.sx, f.sy, FRAME_W, FRAME_H, renderX - w / 2, renderY - h + 12, w, h);
     }
     ctx.restore();
   }
@@ -1472,6 +1798,186 @@ import { OrionInterface } from './orion-interface.mjs';
     ctx.fillRect(actor.x - 39, actor.y - 78, 78, 23);
     ctx.fillStyle = '#ff7777';
     ctx.fillText(`${label} CAÍDO`, actor.x, actor.y - 61);
+  }
+
+  function emitPanelSparks(object) {
+    const pool = state.visualParticles;
+    if (!pool || state.options.reducedEffects) return;
+    const count = state.options.quality === 'low' ? 3 : 6;
+    const centerX = object.x + object.w / 2;
+    const centerY = object.y + object.h / 2;
+    for (let index = 0; index < count; index += 1) {
+      const angle = nextParticleRandom(pool) * Math.PI * 2;
+      const speed = 16 + nextParticleRandom(pool) * 34;
+      const life = 0.18 + nextParticleRandom(pool) * 0.28;
+      emitParticle(pool, {
+        type: 'spark',
+        x: centerX,
+        y: centerY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life,
+        size: 1 + nextParticleRandom(pool) * 1.5,
+        alpha: 0.9,
+      });
+    }
+  }
+
+  function emitWalkingDust(actor, dt) {
+    const pool = state.visualParticles;
+    if (!pool || state.options.reducedEffects) return;
+    state.dustTimer -= dt;
+    if (state.dustTimer > 0) return;
+    state.dustTimer = actor.running
+      ? visualConfig.particles.runInterval
+      : visualConfig.particles.walkInterval;
+    const direction = DIR[actor.direction] || DIR.down;
+    const spread = nextParticleRandom(pool) * 10 - 5;
+    emitParticle(pool, {
+      type: 'dust',
+      x: actor.x - direction[0] * 8 + spread,
+      y: actor.y + 7 - direction[1] * 5,
+      vx: -direction[0] * (actor.running ? 8 : 4) + spread,
+      vy: -direction[1] * 5 - 2,
+      life: 0.38 + nextParticleRandom(pool) * 0.18,
+      size: 1.2 + nextParticleRandom(pool),
+      alpha: actor.running ? 0.24 : 0.16,
+    });
+  }
+
+  function updateVisualParticles(dt) {
+    const pool = state.visualParticles;
+    if (!pool || !state.map || !state.room) return;
+    if (state.visualRoom !== state.room) resetVisualRoom(state.room);
+    updateParticlePool(pool, dt, { width: state.map.width, height: state.map.height });
+    if (state.options.reducedEffects) return;
+    const interval = Math.max(0.25, Number(visualConfig.particles.environmentInterval) || 0.55);
+    if (state.room !== 'engenharia' && state.room !== 'reator') return;
+    state.environmentTimer -= dt;
+    if (state.environmentTimer > 0) return;
+    state.environmentTimer = interval;
+    const emitters = state.map.objects.filter(object =>
+      state.room === 'engenharia'
+        ? object.sprite === 'motor' || object.sprite === 'bomba'
+        : object.sprite === 'nucleo-reator' || object.sprite === 'motor');
+    if (!emitters.length) return;
+    const emitter = emitters[Math.floor(nextParticleRandom(pool) * emitters.length)];
+    const x = emitter.x + emitter.w * (0.25 + nextParticleRandom(pool) * 0.5);
+    const y = emitter.y + emitter.h * 0.8;
+    emitParticle(pool, {
+      type: 'steam',
+      x, y,
+      vx: nextParticleRandom(pool) * 7 - 3.5,
+      vy: -9 - nextParticleRandom(pool) * 8,
+      life: 0.7 + nextParticleRandom(pool) * 0.7,
+      size: 2 + nextParticleRandom(pool) * 2,
+      alpha: 0.16,
+    });
+    if (!state.options.reducedEffects && nextParticleRandom(pool) > 0.5) {
+      emitParticle(pool, {
+        type: 'smoke',
+        x, y,
+        vx: nextParticleRandom(pool) * 5 - 2.5,
+        vy: -4 - nextParticleRandom(pool) * 5,
+        life: 1.2 + nextParticleRandom(pool),
+        size: 2 + nextParticleRandom(pool) * 2,
+        alpha: 0.09,
+      });
+    }
+  }
+
+  function drawParticlePool() {
+    const pool = state.visualParticles;
+    if (!pool) return;
+    for (const particle of pool.particles) {
+      if (!particle.active) continue;
+      const fade = clamp(particle.life / particle.maxLife, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = particle.alpha * fade;
+      if (particle.type === 'spark') {
+        ctx.strokeStyle = '#ffd58b';
+        ctx.lineWidth = Math.max(0.7, particle.size * 0.6);
+        ctx.beginPath();
+        ctx.moveTo(particle.x - particle.vx * 0.025, particle.y - particle.vy * 0.025);
+        ctx.lineTo(particle.x, particle.y);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = particle.type === 'steam' ? '#d9e3df'
+          : particle.type === 'smoke' ? '#647175' : '#c7bd9c';
+        ctx.beginPath();
+        ctx.arc(particle.x, particle.y, particle.size * fade, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawGroundShadow(x, y, width, opacity = 0.26) {
+    ctx.save();
+    ctx.fillStyle = `rgba(0,0,0,${opacity})`;
+    ctx.beginPath();
+    ctx.ellipse(x, y, width, Math.max(2, width * 0.22), 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawObjectShadow(object) {
+    if (!object.solid || object.h < 48 && object.sprite !== 'nucleo-reator') return;
+    drawGroundShadow(
+      object.x + object.w / 2 + 3,
+      object.y + object.h - 1,
+      Math.max(8, object.w * 0.4),
+      0.2,
+    );
+  }
+
+  function drawObjectEmission(object) {
+    const definition = object.lightSource
+      || visualConfig.lighting.emissiveSprites?.[object.sprite];
+    if (!definition) return;
+    const pulse = definition.pulse && !state.options.reducedEffects
+      ? 0.78 + 0.22 * Math.sin(state.time * (Number(definition.pulseHz) || 1) * Math.PI * 2)
+      : 1;
+    const strength = Number(definition.intensity) || 0.16;
+    const centerX = object.x + object.w / 2;
+    const centerY = definition.origin === 'center'
+      ? object.y + object.h / 2
+      : object.y + object.h * 0.72;
+    const radius = Math.max(object.w, object.h, Number(definition.radius) * 0.42) * pulse;
+    const color = definition.color || '255,220,170';
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = (state.options.reducedEffects ? 0.45 : 0.78) * pulse;
+    const glow = ctx.createRadialGradient(centerX, centerY, 1, centerX, centerY, radius);
+    glow.addColorStop(0, `rgba(${color},${Math.min(0.3, strength)})`);
+    glow.addColorStop(1, `rgba(${color},0)`);
+    ctx.fillStyle = glow;
+    ctx.fillRect(centerX - radius, centerY - radius, radius * 2, radius * 2);
+    if (object.sprite === 'tela' && !state.options.reducedEffects) {
+      ctx.fillStyle = `rgba(${color},0.12)`;
+      const scanY = object.y + ((Math.sin(state.time * 17) + 1) * 0.5) * object.h;
+      ctx.fillRect(object.x, scanY, object.w, 1);
+    }
+    ctx.restore();
+  }
+
+  function drawWorldObject(object) {
+    drawObjectShadow(object);
+    if (object.itemPickup) {
+      ctx.fillStyle = '#e4ad63';
+      ctx.beginPath();
+      ctx.arc(object.x + object.w / 2, object.y + object.h / 2, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#080b10';
+      ctx.font = 'bold 10px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText((state.itemDefinitions.items[object.loot?.[0]]?.name || '?').slice(0, 1),
+        object.x + object.w / 2, object.y + object.h / 2 + 4);
+    } else {
+      const sprite = state.atlas.sprites[object.sprite];
+      if (sprite) FurnitureAtlas.draw(ctx, sprite, object);
+    }
+    drawObjectEmission(object);
   }
 
   function setHudText(id, value) {
@@ -1513,7 +2019,6 @@ import { OrionInterface } from './orion-interface.mjs';
       : 'LUZ · AUSENTE';
     setHudText('#hud-flashlight', flashlight);
     document.querySelector('#hud-flashlight').dataset.on = String(!!player.flashlight?.on);
-    setHudText('#hud-interaction', player.pushing ? 'E · EMPURRANDO' : 'E · INTERAGIR');
 
     const itemData = state.itemDefinitions.items || {};
     for (const slot of document.querySelectorAll('.hud-slot')) {
@@ -1525,11 +2030,33 @@ import { OrionInterface } from './orion-interface.mjs';
       slot.dataset.filled = String(!!itemId);
       slot.title = itemId ? `${itemData[itemId]?.name || itemId} · abrir inventário` : 'Espaço vazio';
     }
-    const keyItems = player.keyItems || [];
-    setHudText('#hud-key-items', keyItems.length
-      ? `CHAVES · ${keyItems.map(item => itemData[item]?.name || item).join(', ')}`
-      : 'CHAVES · —');
-    setHudText('#hud-sector', `${sectorName().toUpperCase()} · ENERGIA ${powerState(state.power, sectorForMap(state.power, state.room)).toUpperCase()}`);
+    const sectorPower = powerState(state.power, sectorForMap(state.power, state.room));
+    const sectorMarker = document.querySelector('#hud-sector');
+    sectorMarker.dataset.power = sectorPower === 'principal' ? 'on'
+      : sectorPower === 'off' ? 'off'
+        : sectorPower === 'auxiliar' ? 'partial' : 'emergency';
+    sectorMarker.title = `${sectorName()} · Energia ${sectorPower}`;
+    sectorMarker.setAttribute('aria-label', `${sectorName()} · Energia ${sectorPower}`);
+
+    const contextButton = document.querySelector('#context-interaction');
+    const target = nearestInteractive(player);
+    contextButton.hidden = !state.gameActive || !target || !gameMenuPanel.hidden
+      || !startPanel.hidden || !coopPanel.hidden || !lobbyPanel.hidden || !optionsPanel.hidden;
+    if (target) {
+      const actionCopy = state.uiMessages?.menu?.actions || {};
+      const actions = {
+        door: ['↗', actionCopy.door || 'Abrir'],
+        button: ['◉', actionCopy.button || 'Ativar'],
+        open: [target.open ? '□' : '▣', target.open ? actionCopy.close || 'Fechar' : actionCopy.open || 'Abrir'],
+        use: ['⌕', actionCopy.use || 'Usar'],
+        pickup: ['＋', actionCopy.pickup || 'Pegar'],
+        push: ['⇆', actionCopy.push || 'Empurrar'],
+      };
+      const [icon, label] = actions[target.interaction] || ['↗', actionCopy.other || 'Interagir'];
+      setHudText('#context-icon', icon);
+      setHudText('#context-label', target.name || label);
+      contextButton.setAttribute('aria-label', `${label}: ${target.name || target.id || ''}`);
+    }
 
     const needs = [];
     const threshold = Number(state.uiMessages?.hud?.criticalNeedThreshold) || 20;
@@ -1543,9 +2070,9 @@ import { OrionInterface } from './orion-interface.mjs';
     needElement.hidden = needs.length === 0;
     setHudText('#hud-need-alerts', needs.join(' · '));
 
-    const partner = onlineMode ? state.onlinePartner : state.player2 || companion.actor;
+    const partner = onlineMode ? state.onlinePartner : state.player2;
     const partnerHud = document.querySelector('#partner-hud');
-    partnerHud.hidden = !partner || (!onlineMode && !state.player2 && !companion.actor);
+    partnerHud.hidden = !partner || (!onlineMode && !localTwo);
     document.querySelector('#quick-signals').hidden = !onlineMode;
     if (partner) {
       setHudText('#hud-partner-name', String(partner.name || (onlineMode ? 'PARCEIRO' : 'ACOMPANHANTE')).toUpperCase());
@@ -1560,47 +2087,86 @@ import { OrionInterface } from './orion-interface.mjs';
         const angle = (Math.atan2(dy, dx) + Math.PI * 2) % (Math.PI * 2);
         const arrows = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
         const arrow = arrows[Math.round(angle / (Math.PI / 4)) % 8];
-        setHudText('#hud-partner-direction', `${arrow} ${Math.round(Math.hypot(dx, dy) / 32)} CÉLULAS`);
+        const offsets = cameraOffsets(
+          { zoom: state.cameraZoom }, state.map, { width: canvas.width, height: canvas.height },
+        );
+        const partnerX = (partner.x - state.cameraX) * state.cameraZoom + offsets.x;
+        const partnerY = (partner.y - state.cameraY) * state.cameraZoom + offsets.y;
+        const offscreen = partnerX < 0 || partnerX > canvas.width || partnerY < 0 || partnerY > canvas.height;
+        setHudText('#hud-partner-direction',
+          `${offscreen ? `${arrow} ` : ''}${Math.round(Math.hypot(dx, dy) / 32)} CÉLULAS`);
       } else {
         setHudText('#hud-partner-direction', partner.connected ? `→ ${partner.room || 'OUTRA SALA'}` : 'SEM SINAL · AGUARDANDO');
       }
     }
+    if (onlineMode) {
+      const partnerId = network?.playerId === 'player1' ? 'player2' : 'player1';
+      const lobbyStatus = state.lobbyPlayers[partnerId];
+      const partnerStatus = document.querySelector('#lobby-partner-status');
+      const copy = state.uiMessages?.menu || {};
+      partnerStatus.textContent = lobbyStatus?.connected
+        ? `${copy.partnerConnected || 'Parceiro conectado'}${lobbyStatus.ready ? ` · ${copy.partnerReady || 'pronto'}` : ''}`
+        : copy.waitingPartner || 'Aguardando parceiro…';
+    }
+    const orientationPrompt = document.querySelector('#orientation-prompt');
+    const portraitTouch = matchMedia('(pointer: coarse) and (orientation: portrait)').matches;
+    orientationPrompt.hidden = !state.gameActive || !lobbyPanel.hidden || !portraitTouch;
 
-    objectiveArrow.hidden = !state.objective || !state.objectiveRoom || state.objectiveRoom === state.room;
+    const currentObjective = objectiveById(state.objectiveDefinition, state.currentObjectiveId);
+    if (onlineMode && state.objectiveProgress?.hintDue && currentObjective
+      && state.autoHintObjectiveId !== currentObjective.id) {
+      state.autoHintObjectiveId = currentObjective.id;
+      showCurrentObjectiveHint();
+    }
+    objectiveArrow.hidden = !currentObjective?.target;
     if (!objectiveArrow.hidden) {
-      const connector = state.navigation?.rooms?.[state.room]?.connector;
-      if (connector) {
-        const dx = connector.x + connector.w / 2 - player.x;
-        const dy = connector.y + connector.h / 2 - player.y;
-        const direction = (Math.atan2(dy, dx) + Math.PI * 2) % (Math.PI * 2);
+      let point = null;
+      if (currentObjective.target.room === state.room) {
+        const target = state.map?.objects.find(object => object.id === currentObjective.target.object);
+        if (target) point = { x: target.x + target.w / 2, y: target.y + target.h / 2 };
+      } else {
+        const connector = state.navigation?.rooms?.[state.room]?.connector;
+        if (connector) point = { x: connector.x + connector.w / 2, y: connector.y + connector.h / 2 };
+      }
+      if (!point) objectiveArrow.hidden = true;
+      else {
+        const direction = (Math.atan2(point.y - player.y, point.x - player.x) + Math.PI * 2) % (Math.PI * 2);
         const arrows = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
         objectiveArrow.textContent = arrows[Math.round(direction / (Math.PI / 4)) % 8];
-        objectiveArrow.setAttribute('aria-label', `Direção para o conector de ${state.room}`);
+        objectiveArrow.setAttribute('aria-label', currentObjective.target.room === state.room
+          ? `Direção para ${currentObjective.target.object}`
+          : `Direção para o conector de ${state.room}`);
       }
     }
-    if (state.objectiveText !== state.objective) {
-      state.objectiveText = state.objective;
-      objectiveText.textContent = state.objective || 'Aguardando instruções…';
-      setHudText('#objective-primary-list', state.objective || 'Nenhum objetivo ativo.');
-    }
-    const optionalList = document.querySelector('#objective-optional-list');
-    const optionalObjectives = Array.isArray(state.optionalObjectives) ? state.optionalObjectives : [];
-    const optionalKey = optionalObjectives.join('|');
-    if (state.hudCache.optionalObjectives !== optionalKey) {
-      state.hudCache.optionalObjectives = optionalKey;
-      optionalList.replaceChildren();
-      if (optionalObjectives.length) {
-        for (const optional of optionalObjectives) {
-          const item = document.createElement('li');
-          item.textContent = optional;
-          optionalList.append(item);
-        }
-      } else {
+    objectiveText.textContent = currentObjective?.title || '';
+    objectiveDescription.textContent = currentObjective?.description || '';
+    objectiveUpdate.hidden = !currentObjective || state.time >= state.objectiveNoticeUntil;
+    objectivePanel.hidden = !currentObjective;
+    const objectiveExpanded = !!currentObjective
+      && (state.time < state.objectiveExpandedUntil || state.objectiveExpanded);
+    objectivePanel.classList.toggle('objective-recent', objectiveExpanded);
+    objectivePanel.setAttribute('aria-expanded', String(objectiveExpanded));
+    const objectiveList = document.querySelector('#objective-completed-list');
+    const completedKey = state.objectiveProgress?.completed?.join('|') || '';
+    if (state.hudCache.completedObjectives !== completedKey) {
+      state.hudCache.completedObjectives = completedKey;
+      objectiveList.replaceChildren();
+      for (const id of state.objectiveProgress?.completed || []) {
+        const objective = objectiveById(state.objectiveDefinition, id);
+        if (!objective) continue;
         const item = document.createElement('li');
-        item.textContent = 'Nenhum objetivo opcional.';
-        optionalList.append(item);
+        item.textContent = objective.title;
+        objectiveList.append(item);
+      }
+      if (!objectiveList.childElementCount) {
+        const item = document.createElement('li');
+        item.textContent = 'Nenhum objetivo concluído.';
+        objectiveList.append(item);
       }
     }
+    setHudText('#objective-primary-list', currentObjective
+      ? `${currentObjective.title} — ${currentObjective.description}`
+      : 'Capítulo concluído.');
 
     const power = currentPowerState();
     const playerStatus = `${onlineMode ? 'VOCÊ' : 'J1'} · VIDA ${health}% · ${player.inventory.filter(Boolean).length}/4 SLOTS`;
@@ -1616,39 +2182,51 @@ import { OrionInterface } from './orion-interface.mjs';
   }
 
   function draw() {
+    if (!state.map || !state.mapImage) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = false;
-    const shakeX = state.cameraShake > 0 ? Math.sin(state.time * 47) * state.cameraStrength * 0.5 : 0;
-    const shakeY = state.cameraShake > 0 ? Math.cos(state.time * 53) * state.cameraStrength * 0.5 : 0;
-    const mapOffsetX = Math.max(0, (canvas.width - state.map.width * CAMERA_ZOOM) / 2);
-    const mapOffsetY = Math.max(0, (canvas.height - state.map.height * CAMERA_ZOOM) / 2);
+    const zoom = state.cameraZoom;
+    const offsets = cameraOffsets(
+      { zoom }, state.map, { width: canvas.width, height: canvas.height },
+    );
+    const shakeScale = state.options.reducedEffects ? 0.28 : 1;
+    const shakeStrength = Math.min(
+      Number(visualConfig.camera.shakeMax) || 8,
+      state.cameraStrength,
+    ) * state.canvasScale * shakeScale;
+    const shakeX = Math.round(Math.sin(state.time * 47) * shakeStrength * 0.5);
+    const shakeY = Math.round(Math.cos(state.time * 53) * shakeStrength * 0.5);
     ctx.save();
-    ctx.translate(shakeX + mapOffsetX, shakeY + mapOffsetY);
-    ctx.scale(CAMERA_ZOOM, CAMERA_ZOOM);
+    ctx.translate(shakeX + offsets.x, shakeY + offsets.y);
+    ctx.scale(zoom, zoom);
     ctx.translate(-state.cameraX, -state.cameraY);
     ctx.drawImage(state.mapImage, 0, 0, state.map.width, state.map.height);
-    const objects = [...(state.map.objects || [])].sort((a, b) => (a.y + a.h) - (b.y + b.h));
-    for (const object of objects) {
-      if (object.itemPickup) {
-        ctx.fillStyle = '#e4ad63';
-        ctx.beginPath(); ctx.arc(object.x + object.w / 2, object.y + object.h / 2, 8, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#080b10'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center';
-        ctx.fillText((state.itemDefinitions.items[object.loot?.[0]]?.name || '?').slice(0, 1), object.x + object.w / 2, object.y + object.h / 2 + 4);
-      } else {
-        const sprite = state.atlas.sprites[object.sprite];
-        if (sprite) FurnitureAtlas.draw(ctx, sprite, object);
+    const renderables = (state.map.objects || []).map(object => ({
+      kind: 'object', object, depth: object.y + object.h,
+    }));
+    for (const enemy of state.zombies) {
+      if (!enemy.hidden) renderables.push({ kind: 'enemy', actor: enemy, depth: enemy.y + 12 });
+    }
+    if (state.player) renderables.push({ kind: 'player', actor: state.player, label: 'J1', depth: state.player.y + 12 });
+    if (state.player2) renderables.push({ kind: 'player', actor: state.player2, label: 'J2', depth: state.player2.y + 12 });
+    renderables.sort((a, b) => a.depth - b.depth);
+    for (const renderable of renderables) {
+      if (renderable.kind === 'object') {
+        drawWorldObject(renderable.object);
+        continue;
       }
+      const { actor } = renderable;
+      drawGroundShadow(actor.x, actor.y + 11, 12 * (actor.scale || 1));
+      drawActor(
+        actor,
+        renderable.kind === 'enemy' ? sheets.zombie : sheets.player,
+        renderable.kind === 'enemy' ? sheets.zombieMeta : sheets.playerMeta,
+        renderable.kind === 'enemy' ? 'zombie' : 'player',
+      );
+      if (renderable.label) drawDownedWarning(actor, renderable.label);
     }
-    for (const z of state.zombies) if (!z.hidden) drawActor(z, sheets.zombie, sheets.zombieMeta, 'zombie');
+    drawParticlePool();
     if (params.get('debug') === '1' && !onlineMode) drawEnemyDebugOverlay();
-    if (state.player) {
-      drawActor(state.player, sheets.player, sheets.playerMeta, 'player');
-      drawDownedWarning(state.player, 'J1');
-    }
-    if (state.player2) {
-      drawActor(state.player2, sheets.player, sheets.playerMeta, 'player');
-      drawDownedWarning(state.player2, 'J2');
-    }
 
     function drawEnemyDebugOverlay() {
       for (const enemy of state.zombies) {
@@ -1676,30 +2254,78 @@ import { OrionInterface } from './orion-interface.mjs';
         ctx.restore();
       }
     }
-    if (companion.actor && !localTwo) drawActor(companion.actor, sheets.player, sheets.playerMeta, 'player');
     ctx.restore();
-    const visiblePlayers = [state.player, state.player2].filter(Boolean).map(player => ({
-      ...player,
-      x: (player.x - state.cameraX) * CAMERA_ZOOM + mapOffsetX,
-      y: (player.y - state.cameraY) * CAMERA_ZOOM + mapOffsetY,
-      flashlight: player.flashlight
-        ? { ...player.flashlight, renderRadius: (player.flashlight.renderRadius || 0) * CAMERA_ZOOM }
-        : player.flashlight,
-    }));
-    ctx.save();
-    ctx.translate(shakeX, shakeY);
-    lighting.draw(ctx, visiblePlayers, state.time);
-    ctx.restore();
-    if (!localTwo && companion.messageTime > 0) dialog.textContent = `COMPANHEIRO: ${companion.message}`;
+    const obstacles = [
+      ...(state.map.collisions || []),
+      ...(state.map.objects || []).filter(object => object.solid
+        && !(object.type === 'door' && object.state === 'open')
+        && !(object.interaction === 'open' && object.open)),
+    ];
+    const lightSources = collectEmissiveSources(
+      state.map.objects,
+      visualConfig.lighting.emissiveSprites,
+      state.time,
+    );
+    lighting.draw(ctx, {
+      roomId: state.room,
+      map: state.map,
+      cameraX: state.cameraX,
+      cameraY: state.cameraY,
+      zoom,
+      offsetX: offsets.x,
+      offsetY: offsets.y,
+      shakeX,
+      shakeY,
+      players: [state.player, state.player2].filter(Boolean),
+      obstacles,
+      sources: lightSources,
+      time: state.time,
+    });
+    const alertLevel = Math.max(0, ...state.zombies.map(enemy => Number(enemy.alert) || 0));
+    const healthTension = state.player?.health < 35
+      ? clamp((35 - state.player.health) / 35, 0, 1) * 0.45
+      : 0;
+    const tension = Math.max(alertLevel, healthTension, clamp(state.cameraShake * 1.5, 0, 1));
+    lighting.applyPostProcess(ctx, tension, state.time);
+    if (params.get('debug') === '1') {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = 'rgba(0,0,0,.68)';
+      ctx.fillRect(6, 6, 138, 24);
+      ctx.fillStyle = '#d8e6db';
+      ctx.font = '12px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`${state.fps} FPS · ${state.options.quality.toUpperCase()}`, 12, 22);
+      ctx.restore();
+    }
   }
 
   const audio = new AudioBus(window.AudioContext || window.webkitAudioContext);
   const lighting = new LightingSystem(canvas.width, canvas.height);
-  const companion = new CompanionSystem();
   const sheets = {};
   let runner;
   let   network = null;
   let wakeLock = null;
+
+  function resizeCanvas() {
+    const bounds = canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const profile = visualConfig?.qualityProfiles?.[state.options.quality]
+      || { renderScale: 0.88 };
+    const deviceScale = Math.min(window.devicePixelRatio || 1, 1.5);
+    const scale = deviceScale * (Number(profile.renderScale) || 0.88);
+    const width = Math.max(1, Math.round(bounds.width * scale));
+    const height = Math.max(1, Math.round(bounds.height * scale));
+    state.canvasScale = scale;
+    if (canvas.width === width && canvas.height === height) return;
+    canvas.width = width;
+    canvas.height = height;
+    ctx.imageSmoothingEnabled = false;
+    lighting.resize(width, height);
+    if (state.map && state.player) updateCamera(0, true);
+  }
+
+  window.addEventListener('resize', resizeCanvas, { passive: true });
 
   async function activateMobilePlay() {
     try {
@@ -1748,6 +2374,15 @@ import { OrionInterface } from './orion-interface.mjs';
         }),
         hint: text => interfaceUi.enqueue({ text, category: 'information', mode: 'subtitle', duration: 3.5 }),
       },
+      thought: text => interfaceUi.enqueue({
+        text,
+        speaker: 'PENSAMENTO',
+        channel: 'ORION-7 · CANAL INTERNO',
+        category: 'communication',
+        mode: 'subtitle',
+        portrait: false,
+        priority: 55,
+      }),
       spawn: step => {
         if (step.room !== state.room) return;
         const type = state.enemyDefinition.types[step.type] ? step.type : 'comum';
@@ -1760,11 +2395,9 @@ import { OrionInterface } from './orion-interface.mjs';
         }, state.enemyDefinition, state.room);
         state.zombies.push(enemy);
       },
-      companion: { command: step => companion.command(step) },
-      flags: { changed: (name) => { if (name === 'chapter1Complete') network?.storyComplete(); } }, allowSkip: () => true,
+      allowSkip: () => true,
       log: console.warn,
     }, { storageKey: 'sobreviva.orion.flags', storage: window.localStorage });
-    if (!localTwo && !onlineMode) companion.create(state.player);
     if (onlineMode) {
       // O estado da história online pertence à sala, não ao localStorage de cada navegador.
       delete runner.flags.introDone;
@@ -1783,7 +2416,7 @@ import { OrionInterface } from './orion-interface.mjs';
       return null;
     }
     if (!raw) return null;
-    const result = migrateSave(raw);
+    const result = migrateSave(raw, { maxPlayers: localTwo ? 2 : 1 });
     if (!result.ok) {
       state.saveReadFailed = true;
       document.querySelector('#save-message').textContent = result.message;
@@ -1811,20 +2444,33 @@ import { OrionInterface } from './orion-interface.mjs';
     state.power = createPowerGrid(state.powerDefinition);
     state.player = null;
     state.player2 = null;
-    state.parkedPlayer2 = null;
     state.zombies = [];
     state.transit = null;
     state.gameOver = false;
     state.gameActive = true;
     state.autosaveElapsed = 0;
+    state.time = 0;
     state.objective = '';
     state.objectiveRoom = null;
+    state.objectiveTarget = null;
+    state.objectiveDescription = '';
+    state.objectiveProgress = createObjectiveState(state.objectiveDefinition);
+    state.currentObjectiveId = null;
+    state.autoHintObjectiveId = null;
+    state.chapterEndShown = false;
+    state.chapterEndPending = false;
     state.flashlightInstability = 0;
     state.connectorArmed = false;
     state.inputLocked = false;
     state.startScreenRequested = false;
+    document.body.classList.remove('menu-state');
+    titleScreen.hidden = true;
     startPanel.hidden = true;
+    coopPanel.hidden = true;
+    optionsPanel.hidden = true;
+    lobbyPanel.hidden = true;
     gameOverPanel.hidden = true;
+    chapterEndPanel.hidden = true;
     shipMapPanel.hidden = true;
     objectiveText.textContent = '';
     document.querySelector('#objective-primary-list').textContent = 'Nenhum objetivo ativo.';
@@ -1851,6 +2497,11 @@ import { OrionInterface } from './orion-interface.mjs';
     if (!saved) return;
     state.world = JSON.parse(JSON.stringify(saved.world));
     state.power = createPowerGrid(state.powerDefinition, saved.power.states || {});
+    state.objectiveProgress = createObjectiveState(state.objectiveDefinition, saved.objectiveProgress);
+    recordObjectiveRoute(
+      state.objectiveProgress, state.navigation, state.navigation.startRoom, saved.room,
+    );
+    state.time = Math.max(0, Number(saved.time) || 0);
     state.objective = saved.objective || '';
     state.objectiveRoom = saved.objectiveRoom || null;
     state.world.dropCounter = Math.max(state.world.dropCounter, Number(saved.world.dropCounter) || 0);
@@ -1860,7 +2511,7 @@ import { OrionInterface } from './orion-interface.mjs';
       && localTwo
       ? restorePlayer(saved.players[1], 'player2', { x: fallback.x + 28, y: fallback.y })
       : null;
-    state.parkedPlayer2 = !localTwo ? saved.players[1] || null : null;
+    state.currentObjectiveId = state.objectiveProgress.currentId;
     if (runner) {
       runner.flags = { ...saved.flags, ...saved.readings };
       runner.queue = null;
@@ -1872,6 +2523,8 @@ import { OrionInterface } from './orion-interface.mjs';
     objectiveText.textContent = state.objective || '';
     document.querySelector('#objective-primary-list').textContent = state.objective || 'Nenhum objetivo ativo.';
     startPanel.hidden = true;
+    document.body.classList.remove('menu-state');
+    titleScreen.hidden = true;
     state.gameActive = true;
     state.gameOver = false;
     state.autosaveElapsed = 0;
@@ -1881,6 +2534,7 @@ import { OrionInterface } from './orion-interface.mjs';
     }).then(() => {
       if (state.objective) objectiveText.textContent = state.objective;
       if (!runner.flags.introDone && !onlineMode) runner.trigger('onStart');
+      updateMissionObjectives();
       syncUiLock();
       persistGame();
     }).catch(error => {
@@ -1890,14 +2544,15 @@ import { OrionInterface } from './orion-interface.mjs';
     });
   }
 
-  function restartGame() {
-    try {
-      localStorage.removeItem(SAVE_KEY);
-      localStorage.removeItem(FLAGS_KEY);
-    } catch (error) {
-      console.error('Falha ao limpar dados antes de reiniciar.', error);
+  function retryGame() {
+    const saved = readSaveCandidate();
+    if (!saved) {
+      dialog.textContent = 'Nenhum autosave disponível para tentar novamente.';
+      return;
     }
-    location.reload();
+    state.saveCandidate = saved;
+    gameOverPanel.hidden = true;
+    continueGame();
   }
 
   function showGameOver() {
@@ -1905,7 +2560,37 @@ import { OrionInterface } from './orion-interface.mjs';
     state.gameOver = true;
     gameOverPanel.hidden = false;
     syncUiLock();
-    persistGame();
+  }
+
+  function showChapterEnd() {
+    if (state.chapterEndShown || !chapterEndPanel) return;
+    state.chapterEndPending = true;
+  }
+
+  function updateChapterEnd() {
+    if (!state.chapterEndPending || interfaceUi?.active || interfaceUi?.queue.length) return;
+    state.chapterEndPending = false;
+    state.chapterEndShown = true;
+    chapterEndPanel.hidden = false;
+    syncUiLock();
+  }
+
+  function showCurrentObjectiveHint() {
+    const objective = objectiveById(state.objectiveDefinition, state.currentObjectiveId);
+    if (!objective?.hint || !interfaceUi) return;
+    interfaceUi.enqueue({
+      id: 'objectiveHint',
+      text: objective.hint,
+      category: 'information',
+      mode: 'notice',
+      priority: 70,
+    });
+  }
+
+  function returnToMenu() {
+    if (!onlineMode) persistGame();
+    network?.close();
+    location.assign('./index.html');
   }
 
   function createSessionToken() {
@@ -1943,10 +2628,23 @@ import { OrionInterface } from './orion-interface.mjs';
       state.world.rooms[state.room].objects = message.objects;
     }
     if (message.power) state.power = createPowerGrid(state.powerDefinition, message.power);
+    if (message.objectiveProgress) {
+      const previousId = state.currentObjectiveId;
+      state.objectiveProgress = message.objectiveProgress;
+      state.currentObjectiveId = message.objectiveProgress.currentId || null;
+      state.objectiveTarget = message.objectiveTarget || null;
+      state.objectiveDescription = message.objectiveDescription || '';
+      if (previousId !== state.currentObjectiveId && previousId) {
+        state.objectiveNoticeUntil = state.time + 5;
+        state.objectiveExpandedUntil = state.time + 5;
+        state.objectiveExpanded = false;
+        objectiveUpdate.textContent = `OBJETIVO ATUALIZADO · ${message.objective || 'CAPÍTULO CONCLUÍDO'}`;
+        state.autoHintObjectiveId = null;
+      }
+    }
     if (typeof message.objective === 'string') {
       state.objective = message.objective;
       objectiveText.textContent = message.objective || '';
-      document.querySelector('#objective-primary-list').textContent = message.objective || 'Nenhum objetivo ativo.';
     }
     state.inputLocked = !!message.inputLocked;
     if (message.paused) dialog.textContent = 'Partida pausada: aguardando o parceiro reconectar.';
@@ -1962,15 +2660,26 @@ import { OrionInterface } from './orion-interface.mjs';
           state.cameraShake = eventStep.duration || 0.4;
           state.cameraStrength = eventStep.strength || 2;
         }
+      } else if (output.type === 'thought') {
+        interfaceUi.enqueue({
+          text: output.text || '',
+          speaker: 'PENSAMENTO',
+          channel: 'ORION-7 · CANAL INTERNO',
+          category: 'communication',
+          mode: 'subtitle',
+          portrait: false,
+          priority: 55,
+        });
       } else {
         const speaker = output.speaker || '';
-        const automatic = speaker.toLowerCase().includes('transmissão automática');
+        const automatic = output.type === 'radio'
+          || speaker.toLowerCase().includes('transmissão automática');
         interfaceUi.enqueue({
           text: output.text || '',
           speaker,
           channel: automatic ? 'ORION-7 · CANAL AUTOMÁTICO' : 'ORION-7 · CANAL INTERNO',
           category: 'communication',
-          mode: automatic ? 'radio' : speaker.toLowerCase().includes('companheiro') ? 'radio' : 'subtitle',
+          mode: automatic ? 'radio' : 'subtitle',
           portrait: !automatic,
           priority: automatic ? 95 : 45,
         });
@@ -1995,6 +2704,10 @@ import { OrionInterface } from './orion-interface.mjs';
         if (entry.text.toLowerCase().includes('codigo')) codePanel.hidden = false;
       }
     }
+    if (message.flags?.chapter1Complete) {
+      terminalPanel.hidden = true;
+      showChapterEnd();
+    }
     if (!inventoryPanel.hidden) renderInventory();
     if (!state.onlineDestinations.length) {
       state.lastDestinationPromptKey = null;
@@ -2008,15 +2721,20 @@ import { OrionInterface } from './orion-interface.mjs';
   }
 
   async function boot() {
-    const [definition, playerMeta, zombieMeta, playerSheet, zombieSheet, atlas, powerDefinition, itemDefinitions, terminalDefinitions, navigation, enemyDefinition, spawnDefinition, uiMessages] = await Promise.all([
+    const [definition, playerMeta, zombieMeta, playerSheet, zombieSheet, atlas, powerDefinition, itemDefinitions, terminalDefinitions, navigation, enemyDefinition, spawnDefinition, uiMessages, objectiveDefinition, loadedVisualConfig] = await Promise.all([
       loadJson(dataUrl(DATA_FILES.events)), loadJson(spriteUrl(SPRITE_FILES.playerMeta)), loadJson(spriteUrl(SPRITE_FILES.zombieMeta)),
       loadImage(spriteUrl(SPRITE_FILES.playerImage)), loadImage(spriteUrl(SPRITE_FILES.zombieImage)),
       FurnitureAtlas.load(spriteUrl(SPRITE_FILES.objectAtlasMeta)),
       loadJson(dataUrl(DATA_FILES.sectors)), loadJson(dataUrl(DATA_FILES.items)),
       loadJson(dataUrl(DATA_FILES.terminals)), loadJson(dataUrl(DATA_FILES.navigation)),
       loadJson(dataUrl(DATA_FILES.enemies)), loadJson(dataUrl(DATA_FILES.spawns)),
-      loadJson(dataUrl(DATA_FILES.uiMessages)),
+      loadJson(dataUrl(DATA_FILES.uiMessages)), loadJson(dataUrl(DATA_FILES.objectives)),
+      loadJson(dataUrl(DATA_FILES.visualConfig)),
     ]);
+    visualConfig = loadedVisualConfig;
+    lighting.configure(visualConfig.lighting);
+    lighting.setQuality('medium', visualConfig.qualityProfiles.medium);
+    resizeCanvas();
     state.uiMessages = uiMessages;
     interfaceUi = new OrionInterface({
       notice: document.querySelector('#notice-card'),
@@ -2032,6 +2750,12 @@ import { OrionInterface } from './orion-interface.mjs';
       subtitleText: document.querySelector('#subtitle-text'),
     }, uiMessages);
     interfaceUi.setPortrait(playerSheet, playerMeta);
+    applyMenuCopy(uiMessages);
+    loadOptions();
+    state.visualParticles = createParticlePool(
+      visualConfig.qualityProfiles[state.options.quality].maxParticles,
+      0x4f52494f,
+    );
     createHudSlots();
     document.body.classList.toggle('debug-ui', params.get('debug') === '1');
     if (localTwo) {
@@ -2045,6 +2769,8 @@ import { OrionInterface } from './orion-interface.mjs';
     state.navigation = navigation;
     state.enemyDefinition = enemyDefinition;
     state.spawnDefinition = spawnDefinition;
+    state.objectiveDefinition = objectiveDefinition;
+    state.objectiveProgress = createObjectiveState(objectiveDefinition);
     sheets.playerMeta = playerMeta; sheets.zombieMeta = zombieMeta; sheets.player = playerSheet; sheets.zombie = zombieSheet;
     state.atlas = atlas;
     await loadRoom(navigation.startRoom);
@@ -2056,7 +2782,12 @@ import { OrionInterface } from './orion-interface.mjs';
       const continueButton = document.querySelector('#continue-game');
       continueButton.hidden = false;
       document.querySelector('#save-message').textContent = `Save encontrado — ${navigation.rooms[saved.room].name}.`;
-      startPanel.hidden = false;
+      if (params.get('debug') === '1') startPanel.hidden = false;
+      else {
+        startPanel.hidden = true;
+        titleScreen.hidden = false;
+        document.body.classList.add('menu-state');
+      }
       state.gameActive = false;
       syncUiLock();
     } else {
@@ -2066,13 +2797,25 @@ import { OrionInterface } from './orion-interface.mjs';
       if (onlineMode) {
         state.gameActive = true;
       } else if (state.saveReadFailed) {
-        startPanel.hidden = false;
+        startPanel.hidden = params.get('debug') !== '1';
+        titleScreen.hidden = params.get('debug') === '1';
+        document.body.classList.toggle('menu-state', params.get('debug') !== '1');
         document.querySelector('#continue-game').hidden = true;
         state.gameActive = false;
         syncUiLock();
-      } else {
+      } else if (params.get('debug') === '1') {
         await beginNewGame();
+      } else {
+        startPanel.hidden = true;
+        titleScreen.hidden = false;
+        document.body.classList.add('menu-state');
+        state.gameActive = false;
       }
+    }
+    if (onlineMode) {
+      titleScreen.hidden = true;
+      startPanel.hidden = true;
+      document.body.classList.add('menu-state');
     }
     document.querySelector('#skip-prologue').disabled = false;
     if (onlineMode) {
@@ -2102,14 +2845,27 @@ import { OrionInterface } from './orion-interface.mjs';
           history.replaceState(null, '', nextUrl);
           const shareLink = document.querySelector('#online-share');
           shareLink.href = nextUrl.href;
-          shareLink.textContent = `Sala ${welcome.room} · link`;
+          shareLink.textContent = `${uiMessages.menu?.share || 'Compartilhar link'} · ${welcome.room}`;
           shareLink.hidden = false;
+          document.querySelector('#lobby-room-code').textContent = welcome.room;
+          const roomCode = document.querySelector('#pause-room-code');
+          roomCode.textContent = `SALA ${welcome.room}`;
+          roomCode.hidden = false;
           state.networkStatus = `Sala ${welcome.room} · Compartilhe: ${location.href}`;
+          titleScreen.hidden = true;
+          lobbyPanel.hidden = false;
+          document.body.classList.add('menu-state');
+          network.setLobbyState(false, state.appearance);
+          updateLobbyState({});
         },
-        error: text => { dialog.textContent = text; },
+        error: text => {
+          dialog.textContent = text;
+          document.querySelector('#lobby-partner-status').textContent = text;
+        },
         message: message => {
           if (message.type === 'snapshot') applyOnlineSnapshot(message)
             .catch(error => { console.error('Falha ao aplicar snapshot online.', error); });
+          if (message.type === 'lobby') updateLobbyState(message.players || {});
           if (message.type === 'partner' && !message.connected) {
             dialog.textContent = 'Partida pausada: aguardando o parceiro reconectar.';
           }
@@ -2139,7 +2895,15 @@ import { OrionInterface } from './orion-interface.mjs';
 
   function loop(now) {
     const dt = Math.min(.05, (now - (state.last || now)) / 1000); state.last = now; state.time += dt;
+    state.fpsFrames += 1;
+    state.fpsElapsed += dt;
+    if (state.fpsElapsed >= 0.5) {
+      state.fps = Math.round(state.fpsFrames / state.fpsElapsed);
+      state.fpsFrames = 0;
+      state.fpsElapsed = 0;
+    }
     interfaceUi.update(dt);
+    updateChapterEnd();
     state.hudUpdateElapsed += dt;
     if (state.hudUpdateElapsed >= 0.1) {
       state.hudUpdateElapsed %= 0.1;
@@ -2154,7 +2918,9 @@ import { OrionInterface } from './orion-interface.mjs';
     );
     const acceptsInput = state.gameActive && !state.gameOver && !state.transitioning
       && !state.inputLocked && (onlineMode
-        ? shipMapPanel.hidden && terminalPanel.hidden && codePanel.hidden
+        ? lobbyPanel.hidden && gameMenuPanel.hidden && optionsPanel.hidden && coopPanel.hidden
+          && startPanel.hidden && shipMapPanel.hidden && terminalPanel.hidden && codePanel.hidden
+          && chapterEndPanel.hidden
         : !state.uiLocked);
     if (acceptsInput && !onlineMode) {
       updateActor(state.player, p1Command, dt);
@@ -2196,13 +2962,16 @@ import { OrionInterface } from './orion-interface.mjs';
       if (actor.flashlight.on) actor.flashlight.forceFailurePending = false;
       actor.flashlight.renderRadius = flashlightRadius(actor.flashlight, state.time);
     }
-    if (companion.actor && !localTwo && !onlineMode && acceptsInput) companion.update(dt, state.player, (a, dx, dy) => move(a, dx, dy));
     if (!onlineMode && state.gameActive && !state.gameOver && !state.uiLocked) {
       updateEnemies(dt);
       updateButtons(dt);
       runner.update(dt);
       runner.timer({ time: state.time, room: state.room });
     }
+    if (!onlineMode && state.gameActive && !state.gameOver && !state.uiLocked) {
+      updateMissionObjectives(dt);
+    }
+    if (state.gameActive && !state.gameOver && !state.uiLocked) updateVisualParticles(dt);
     lighting.update(dt);
     state.cameraShake = Math.max(0, state.cameraShake - dt);
     transitionIfNeeded();
@@ -2216,10 +2985,14 @@ import { OrionInterface } from './orion-interface.mjs';
     }
     const activeActors = [state.player, state.player2].filter(Boolean);
     if (!onlineMode) {
-      for (const actor of activeActors) {
-        if (actor.downed) Object.assign(actor, advanceBleed(actor, dt, state.enemyDefinition.survival.bleedSeconds));
+      if (!localTwo && state.player?.downed) {
+        showGameOver();
+      } else {
+        for (const actor of activeActors) {
+          if (actor.downed) Object.assign(actor, advanceBleed(actor, dt, state.enemyDefinition.survival.bleedSeconds));
+        }
+        if (allPlayersDowned(activeActors) || activeActors.some(actor => actor.bleedExpired)) showGameOver();
       }
-      if (allPlayersDowned(activeActors) || activeActors.some(actor => actor.bleedExpired)) showGameOver();
     }
     updateCamera(dt);
     draw();
@@ -2232,12 +3005,20 @@ import { OrionInterface } from './orion-interface.mjs';
     if (k === 'escape') {
       const active = [gameMenuPanel, codePanel, terminalPanel, inventoryPanel].find(panel => panel && !panel.hidden);
       if (active) closePanel(active);
-      else runner?.skip();
+      else if (state.gameActive) {
+        gameMenuPanel.hidden = false;
+        document.querySelector('#game-menu-toggle').setAttribute('aria-expanded', 'true');
+        syncUiLock();
+      } else runner?.skip();
     }
     if (k === 'e' || k === ' ') e.preventDefault();
   });
   window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
-  document.addEventListener('pointerdown', activateMobilePlay, { once: true });
+  document.addEventListener('pointerdown', () => {
+    document.body.classList.remove('touch-idle');
+    clearTimeout(state.touchActivityTimer);
+    state.touchActivityTimer = setTimeout(() => document.body.classList.add('touch-idle'), 3000);
+  });
   document.querySelectorAll('[data-key]').forEach(button => {
     const key = button.dataset.key;
     const down = event => { event.preventDefault(); keys.add(key); };
@@ -2283,6 +3064,7 @@ import { OrionInterface } from './orion-interface.mjs';
     event.currentTarget.setAttribute('aria-expanded', String(!gameMenuPanel.hidden));
     syncUiLock();
   });
+  document.querySelector('#game-menu-close')?.addEventListener('click', () => closePanel(gameMenuPanel));
   gameMenuPanel?.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button || button.id === 'game-menu-close') return;
@@ -2296,18 +3078,24 @@ import { OrionInterface } from './orion-interface.mjs';
     syncUiLock();
   });
   document.querySelector('#online-create')?.addEventListener('click', () => {
+    if (!onlineEnabled) return;
     const url = new URL(location.href);
-    url.search = '?online=1&action=create';
+    url.searchParams.set('online', '1');
+    url.searchParams.set('action', 'create');
     location.assign(url);
   });
-  document.querySelector('#online-join')?.addEventListener('click', () => {
+  document.querySelector('#online-join-form')?.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!onlineEnabled) return;
     const room = document.querySelector('#online-room-code')?.value.trim().toUpperCase();
     if (!/^[A-Z0-9]{5}$/.test(room || '')) {
       dialog.textContent = 'Digite um código de sala válido com 5 caracteres.';
       return;
     }
     const url = new URL(location.href);
-    url.search = `?online=1&room=${encodeURIComponent(room)}`;
+    url.searchParams.set('online', '1');
+    url.searchParams.set('room', room);
+    url.searchParams.delete('action');
     location.assign(url);
   });
   document.querySelector('#online-room-code')?.addEventListener('input', event => {
@@ -2334,7 +3122,60 @@ import { OrionInterface } from './orion-interface.mjs';
   });
   document.querySelector('#continue-game')?.addEventListener('click', continueGame);
   document.querySelector('#new-game')?.addEventListener('click', () => beginNewGame());
-  document.querySelector('#restart-game')?.addEventListener('click', restartGame);
+  document.querySelector('#title-start')?.addEventListener('click', async () => {
+    await activateMobilePlay();
+    showMainMenu();
+  });
+  document.querySelector('#open-coop')?.addEventListener('click', () => {
+    startPanel.hidden = true;
+    coopPanel.hidden = false;
+    syncUiLock();
+  });
+  document.querySelector('#open-options')?.addEventListener('click', () => {
+    openOptions(startPanel);
+    syncUiLock();
+  });
+  document.querySelector('#pause-options')?.addEventListener('click', () => {
+    openOptions(gameMenuPanel);
+    syncUiLock();
+  });
+  document.querySelector('#pause-quit')?.addEventListener('click', () => {
+    persistGame();
+    network?.close();
+    location.assign('./index.html');
+  });
+  document.querySelector('#lobby-ready')?.addEventListener('click', async () => {
+    await activateMobilePlay();
+    state.lobbyReady = true;
+    network?.setLobbyState(true, state.appearance);
+    updateLobbyState(state.lobbyPlayers);
+  });
+  document.querySelector('.appearance-picker')?.addEventListener('click', event => {
+    const button = event.target.closest('button[data-appearance]');
+    if (!button) return;
+    state.appearance = button.dataset.appearance;
+    state.lobbyReady = false;
+    network?.setLobbyState(false, state.appearance);
+    persistOptions();
+    applyOptions();
+    document.querySelector('#lobby-ready-status').textContent =
+      state.uiMessages?.menu?.waitingReady || 'Aguardando você ficar pronto.';
+  });
+  document.querySelector('#online-share')?.addEventListener('click', async event => {
+    if (!navigator.share) return;
+    event.preventDefault();
+    try {
+      await navigator.share({ title: 'Sobreviva — Orion-7', url: event.currentTarget.href });
+    } catch (error) {
+      if (error.name !== 'AbortError') {
+        console.error('Falha ao compartilhar convite da sala.', error);
+        dialog.textContent = 'Não foi possível compartilhar agora. Use o link da sala.';
+      }
+    }
+  });
+  document.querySelector('#restart-game')?.addEventListener('click', retryGame);
+  document.querySelector('#objective-hint')?.addEventListener('click', showCurrentObjectiveHint);
+  document.querySelector('#return-main-menu')?.addEventListener('click', returnToMenu);
   document.querySelector('#code-form')?.addEventListener('submit', event => {
     event.preventDefault();
     const door = state.pendingCodeDoor;
@@ -2361,14 +3202,56 @@ import { OrionInterface } from './orion-interface.mjs';
     audio.setAlarm(false);
     audio.setVentilation(0);
     changePower('habitacao', 'off');
-    runner.context.objective.set('Encontre uma lanterna');
+    updateMissionObjectives();
     persistGame();
   });
-  document.querySelector('#reduced-effects')?.addEventListener('change', e => {
-    lighting.reduced = e.target.checked;
-    interfaceUi?.setReducedEffects(e.target.checked);
+  document.querySelector('#volume-setting')?.addEventListener('input', event => {
+    state.options.volume = clamp(Number(event.target.value), 0, 1);
+    applyOptions();
+    persistOptions();
   });
-  document.querySelector('#audio-start')?.addEventListener('click', () => audio.ensure(), { once: true });
+  document.querySelector('#captions-setting')?.addEventListener('change', event => {
+    state.options.captions = event.target.checked;
+    applyOptions();
+    persistOptions();
+  });
+  document.querySelector('#reduced-effects')?.addEventListener('change', event => {
+    state.options.reducedEffects = event.target.checked;
+    applyOptions();
+    persistOptions();
+  });
+  document.querySelector('#ui-size-setting')?.addEventListener('change', event => {
+    state.options.interfaceSize = event.target.value;
+    applyOptions();
+    persistOptions();
+  });
+  document.querySelector('#graphics-quality-setting')?.addEventListener('change', event => {
+    state.options.quality = event.target.value;
+    applyOptions();
+    persistOptions();
+  });
+  document.querySelector('#control-side-setting')?.addEventListener('change', event => {
+    state.options.controlSide = event.target.value;
+    applyOptions();
+    persistOptions();
+  });
+  document.querySelector('#clean-hud-setting')?.addEventListener('change', event => {
+    state.options.cleanHud = event.target.checked;
+    applyOptions();
+    persistOptions();
+  });
+  document.querySelector('#objective')?.addEventListener('click', () => {
+    const expanded = objectivePanel.getAttribute('aria-expanded') === 'true';
+    state.objectiveExpanded = !expanded;
+    state.objectiveExpandedUntil = 0;
+    objectivePanel.setAttribute('aria-expanded', String(state.objectiveExpanded));
+    objectivePanel.classList.toggle('objective-recent', state.objectiveExpanded);
+  });
+  document.querySelector('#touch-drawer-toggle')?.addEventListener('click', event => {
+    const drawer = document.querySelector('#touch-drawer');
+    drawer.hidden = !drawer.hidden;
+    event.currentTarget.setAttribute('aria-expanded', String(!drawer.hidden));
+  });
   window.addEventListener('pagehide', persistGame);
   boot().catch(error => { loading.textContent = `Erro: ${error.message}`; console.error(error); });
 })();

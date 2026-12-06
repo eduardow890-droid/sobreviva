@@ -33,10 +33,39 @@
       "minimumPower": "emergencia",
       "text": "Lembrete: mantenha lanternas no armario comum. Reporte falhas de iluminacao a Engenharia."
     },
+    "ala-medica-terminal-13": {
+      "title": "Gravação de emergência — Ala Médica",
+      "minimumPower": "auxiliar",
+      "text": "Registro de voz, 03:17. O código de acesso da Engenharia é 0417. A contenção do Laboratório já havia falhado antes do bloqueio remoto. Vá à Engenharia e use o código na porta interna."
+    },
+    "ala-medica-terminal-21": {
+      "title": "Triagem interrompida",
+      "minimumPower": "auxiliar",
+      "text": "Os tripulantes expostos foram encaminhados ao Laboratório. A equipe médica recebeu ordem para não abrir as portas sem autorização."
+    },
     "engenharia-terminal-16": {
       "title": "Registro de Engenharia",
       "minimumPower": "auxiliar",
-      "text": "Ferramentas e componentes devem retornar ao painel apos o uso. Reporte falhas de energia ao supervisor de turno."
+      "text": "A energia auxiliar foi isolada após o bloqueio remoto. Com acesso à área interna, reative o painel marcado AUX para liberar a porta do Laboratório."
+    },
+    "laboratorio-scanner-14": {
+      "title": "Registro do experimento — Projeto ORION",
+      "minimumPower": "auxiliar",
+      "text": "A empresa autorizou testes de um agente regenerativo. A mutação saiu do controle e a contenção já havia falhado antes do alarme. O controle remoto bloqueou as portas e a última ordem foi barrar a tripulação para impedir que alguém deixasse a nave. O cartão nível 2 permanece no armário de amostras."
+    },
+    "hangar-terminal-16": {
+      "title": "Checklist de manutenção — Hangar",
+      "minimumPower": "auxiliar",
+      "text": "Um fusível reserva foi guardado no armário de manutenção ao norte. A equipe do Reator deve instalá-lo antes de iniciar a sequência dos dois painéis."
+    },
+    "ponte-terminal-10": {
+      "title": "Canal de emergência — Ponte",
+      "minimumPower": "auxiliar",
+      "text": "A ORION-IA confirma: o protocolo de contenção exige restaurar energia, manter as portas remotas isoladas e transmitir o alerta antes de qualquer evacuação.",
+      "radio": {
+        "speaker": "ORION-IA",
+        "text": "Tripulante, protocolo de contenção confirmado. Isole o setor de pesquisa, mantenha as portas sob bloqueio remoto e transmita o alerta de risco biológico antes da evacuação."
+      }
     },
     "suporte-vida-terminal-21": {
       "title": "Painel de suporte de vida",

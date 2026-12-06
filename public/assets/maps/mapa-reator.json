@@ -231,8 +231,7 @@
    ],
    "solid": true,
    "movable": false,
-   "interaction": "use",
-   "loot": ["fusivel"]
+   "interaction": "use"
   },
   {
    "id": "reator-cons-4-1",
@@ -277,7 +276,18 @@
    ],
    "solid": true,
    "movable": false,
-   "interaction": "use"
+   "interaction": "use",
+   "puzzle": {
+    "id": "reactor-sequence",
+    "role": "first",
+    "requiredItem": "fusivel",
+    "solo": { "windowSeconds": 20 },
+    "cooperative": { "windowSeconds": 20, "distinctPlayers": true },
+    "onComplete": {
+     "power": { "reator": "principal", "navegacao": "principal" },
+     "flags": { "ponteLiberada": true }
+    }
+   }
   },
   {
    "id": "reator-painel-4",
@@ -292,7 +302,18 @@
    ],
    "solid": true,
    "movable": false,
-   "interaction": "use"
+   "interaction": "use",
+   "puzzle": {
+    "id": "reactor-sequence",
+    "role": "second",
+    "requiredItem": "fusivel",
+    "solo": { "windowSeconds": 20 },
+    "cooperative": { "windowSeconds": 20, "distinctPlayers": true },
+    "onComplete": {
+     "power": { "reator": "principal", "navegacao": "principal" },
+     "flags": { "ponteLiberada": true }
+    }
+   }
   },
   {
    "id": "reator-tanque-grande-5",

@@ -17,10 +17,12 @@ export const DATA_FILES = Object.freeze({
   enemies: 'enemies.json',
   items: 'items.json',
   navigation: 'nave.json',
+  objectives: 'objectives.json',
   sectors: 'sectors.json',
   spawns: 'spawns.json',
   terminals: 'terminais.json',
   uiMessages: 'ui-messages.json',
+  visualConfig: 'visual-config.json',
 });
 
 export const MAP_ROOMS = Object.freeze([

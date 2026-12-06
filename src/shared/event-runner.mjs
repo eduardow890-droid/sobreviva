@@ -91,7 +91,7 @@ export class EventRunner {
       }
     }
 
-    isAsyncStep(step) { return ['wait', 'dialog', 'pa', 'cameraShake', 'hint', 'lockInput'].includes(step.type) && this.wait > 0; }
+    isAsyncStep(step) { return ['wait', 'dialog', 'pa', 'thought', 'cameraShake', 'hint', 'lockInput'].includes(step.type) && this.wait > 0; }
 
     finishPa() {
       if (this.queue?.steps[this.current + 1]?.type === 'pa') return;
@@ -106,6 +106,7 @@ export class EventRunner {
         case 'lights': c.lights?.set(step); break;
         case 'sfx': c.audio?.play(step.name); break;
         case 'dialog': this.wait = step.duration ?? Math.max(1.5, step.text.length / 18); c.dialog?.show(step.speaker || '', step.text, step.duration); break;
+        case 'thought': this.wait = step.duration ?? Math.max(1, step.text.length / 22); c.thought?.(step.text || '', step.duration); break;
         case 'pa':
           if (!this.paOwnsLock && !(c.input?.isLocked?.() ?? false)) {
             this.paOwnsLock = true;
@@ -126,7 +127,6 @@ export class EventRunner {
         case 'power': c.power?.set(step.sector, step.state); break;
         case 'flashlight': c.flashlight?.set(step); break;
         case 'flag': this.flags[step.name] = step.value ?? true; this.saveFlags(); c.flags?.changed(step.name, this.flags[step.name]); break;
-        case 'companion': c.companion?.command(step); if (step.duration) this.wait = step.duration; break;
         case 'hint':
           if (!this.hasFlag(`hint:${step.id}`)) {
             c.dialog?.hint(step.text);

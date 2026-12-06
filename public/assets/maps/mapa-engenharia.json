@@ -181,7 +181,8 @@
    ],
    "solid": true,
    "movable": false,
-   "interaction": "use"
+   "interaction": "use",
+   "powerAction": { "sector": "engenharia", "state": "auxiliar" }
   },
   {
    "id": "engenharia-painel-6",

@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { createState, snapshot, step } from '../shared/sim.js';
+import { createObjectiveState, recordObjectiveRoute } from '../shared/objectives.mjs';
 import { PATHS } from '../shared/paths.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -34,6 +35,7 @@ const definitions = {
   sectors: readJson(path.join(PATHS.data, 'sectors.json')),
   navigation: readJson(path.join(PATHS.data, 'nave.json')),
   events: readJson(path.join(PATHS.data, 'events.json')),
+  objectives: readJson(path.join(PATHS.data, 'objectives.json')),
   terminals: readJson(path.join(PATHS.data, 'terminais.json')),
 };
 
@@ -134,8 +136,26 @@ async function loadRoom(code) {
     throw error;
   }
   if (stored.version !== 1 || !stored.state || stored.code !== code) return null;
+  const state = stored.state;
+  state.objectives = definitions.objectives;
+  state.objectiveProgress = createObjectiveState(definitions.objectives, state.objectiveProgress);
+  state.flags ||= {};
+  state.world ||= {};
+  state.objectiveDescription ||= '';
+  state.objectiveTarget ||= null;
+  state.messageSequence = Math.max(0, Number(state.messageSequence) || 0);
+  for (const player of Object.values(state.players || {})) {
+    recordObjectiveRoute(
+      state.objectiveProgress, definitions.navigation, state.startRoom, player.room || state.startRoom,
+    );
+    player.lastEventOutputSequence ||= 0;
+    player.lastMessageSequence ||= 0;
+  }
+  state.eventOutput ||= [];
+  state.eventOutputSequence ||= 0;
+  state.messages ||= [];
   const room = {
-    code, state: stored.state, sessions: stored.sessions || {},
+    code, state, lobby: {}, sessions: stored.sessions || {},
     sockets: new Map(),
     playerCount: Math.max(0, Math.min(2, Number(stored.playerCount ?? Object.keys(stored.sessions || {}).length) || 0)),
     paused: true, snapshotTicks: 0, lastSaved: Date.now(),
@@ -153,6 +173,7 @@ function newRoom() {
   const room = {
     code,
     state: createState(maps, [{ id: 'player1', name: 'Jogador 1' }, { id: 'player2', name: 'Jogador 2' }], definitions),
+    lobby: {},
     sessions: {}, sockets: new Map(), playerCount: 0, paused: false, snapshotTicks: 0,
     lastSaved: Date.now(),
   };
@@ -167,6 +188,17 @@ function updatePause(room) {
   const disconnectedPartner = room.playerCount >= 2 && connectedCount(room) < 2;
   room.paused = disconnectedPartner;
   room.state.paused = disconnectedPartner;
+}
+function broadcastLobby(room) {
+  const players = Object.fromEntries(Object.entries(room.lobby).map(([id, status]) => [
+    id,
+    {
+      ready: status.ready === true,
+      appearance: status.appearance || 'amber',
+      connected: room.sockets.get(id)?.ws?.readyState === 1,
+    },
+  ]));
+  for (const slot of room.sockets.values()) send(slot.ws, { type: 'lobby', players });
 }
 
 wss.on('connection', ws => {
@@ -229,6 +261,7 @@ wss.on('connection', ws => {
       }
       slot.expiresAt = 0;
       room.sockets.set(playerId, { ws, token });
+      room.lobby[playerId] = { ready: false, appearance: room.lobby[playerId]?.appearance || 'amber' };
       room.state.players[playerId].connected = true;
       room.state.players[playerId].lastInputAt = Date.now();
       updatePause(room);
@@ -242,6 +275,18 @@ wss.on('connection', ws => {
       for (const [peerId, peer] of room.sockets) {
         if (peerId !== playerId) send(peer.ws, { type: 'partner', connected: true });
       }
+      broadcastLobby(room);
+      return;
+    }
+
+    if (message.type === 'lobby' && room && playerId) {
+      const current = room.lobby[playerId] || { ready: false, appearance: 'amber' };
+      room.lobby[playerId] = {
+        ready: message.ready === true,
+        appearance: ['amber', 'cyan', 'violet'].includes(message.appearance)
+          ? message.appearance : current.appearance,
+      };
+      broadcastLobby(room);
       return;
     }
 
@@ -293,6 +338,7 @@ wss.on('connection', ws => {
     room.sockets.delete(playerId);
     if (room.state.players[playerId]) room.state.players[playerId].connected = false;
     updatePause(room);
+    broadcastLobby(room);
     for (const peer of room.sockets.values()) send(peer.ws, {
       type: 'partner', connected: false, paused: room.paused,
     });

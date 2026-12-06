@@ -4,13 +4,13 @@
     "habitacao": { "name": "Alojamentos", "state": "principal" },
     "convivencia": { "name": "Convivencia", "state": "principal" },
     "medico": { "name": "Ala medica", "state": "principal" },
-    "engenharia": { "name": "Engenharia", "state": "principal" },
+    "engenharia": { "name": "Engenharia", "state": "off" },
     "hangar": { "name": "Hangar", "state": "principal" },
     "pesquisa": { "name": "Pesquisa biologica", "state": "principal", "flashlightInstability": 0.65 },
     "observatorio": { "name": "Observatorio", "state": "principal" },
     "navegacao": { "name": "Navegacao", "state": "off" },
     "quarentena": { "name": "Quarentena", "state": "emergencia", "flashlightInstability": 0.4 },
-    "reator": { "name": "Reator", "state": "principal" },
+    "reator": { "name": "Reator", "state": "off" },
     "suporte_vida": { "name": "Suporte de vida", "state": "principal" }
   },
   "mapSectors": {

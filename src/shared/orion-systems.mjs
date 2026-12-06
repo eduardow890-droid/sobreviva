@@ -49,6 +49,7 @@ export function checkDoorAccess(door, {
   keyItems = [],
   code = '',
   power = 'off',
+  nearbyPlayers = 1,
   buttonActivated = false,
   manualComplete = false,
 } = {}) {
@@ -68,6 +69,10 @@ export function checkDoorAccess(door, {
         ? { allowed: true, message: '' }
         : { allowed: false, message: `Cartao de nivel ${requiredLevel} necessario.` };
     }
+    case 'key':
+      return keyItems.includes(door.keyItem || door.item)
+        ? { allowed: true, message: '' }
+        : { allowed: false, message: `${door.keyItem || door.item || 'Item-chave'} necessario.` };
     case 'code':
       return String(code) === String(door.code)
         ? { allowed: true, message: '' }
@@ -76,6 +81,13 @@ export function checkDoorAccess(door, {
       return hasRequiredPower(power, door.minimumPower || 'principal')
         ? { allowed: true, message: '' }
         : { allowed: false, message: `Acesso negado: energia ${door.minimumPower || 'principal'} necessaria.` };
+    case 'players':
+      if (door.minimumPower && !hasRequiredPower(power, door.minimumPower)) {
+        return { allowed: false, message: `Acesso negado: energia ${door.minimumPower} necessaria.` };
+      }
+      return nearbyPlayers >= Math.max(2, Number(door.count) || 2)
+        ? { allowed: true, message: '' }
+        : { allowed: false, message: 'São necessários dois tripulantes junto à porta.' };
     case 'manual':
       return manualComplete
         ? { allowed: true, message: '' }

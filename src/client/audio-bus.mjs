@@ -2,8 +2,18 @@ export class AudioBus {
     constructor(AudioContextImpl = globalThis.AudioContext || globalThis.webkitAudioContext) {
       this.AudioContextImpl = AudioContextImpl;
       this.ctx = null; this.volume = .55; this.alarmNodes = []; this.ventilationNodes = [];
+      this.ventilationLevel = 0;
     }
     ensure() { if (!this.ctx) this.ctx = new this.AudioContextImpl(); if (this.ctx.state === 'suspended') this.ctx.resume(); }
+    setVolume(value) {
+      this.volume = Math.max(0, Math.min(1, Number(value) || 0));
+      const alarmGain = this.alarmNodes[3];
+      if (alarmGain) alarmGain.gain.setTargetAtTime(0.045 * this.volume, this.ctx.currentTime, .04);
+      const ventilationGain = this.ventilationNodes[1];
+      if (ventilationGain) ventilationGain.gain.setTargetAtTime(
+        this.ventilationLevel * 0.018 * this.volume, this.ctx.currentTime, .04,
+      );
+    }
     play(name) {
       try {
         this.ensure();
@@ -54,9 +64,11 @@ export class AudioBus {
           node.disconnect();
         }
         this.ventilationNodes = [];
+        this.ventilationLevel = 0;
         return;
       }
       this.ensure();
+      this.ventilationLevel = amount;
       if (!this.ventilationNodes.length) {
         const tone = this.ctx.createOscillator();
         const gain = this.ctx.createGain();

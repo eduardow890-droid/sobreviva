@@ -224,7 +224,8 @@
    ],
    "solid": true,
    "movable": false,
-   "interaction": "open"
+   "interaction": "open",
+   "loot": ["fusivel"]
   },
   {
    "id": "hangar-caixa-grande-9",
@@ -454,7 +455,13 @@
    "type": "door",
    "state": "closed",
    "locked": false,
-   "door": { "kind": "power", "minimumPower": "auxiliar" }
+   "name": "Porta de carga pesada",
+   "door": {
+    "kind": "power",
+    "minimumPower": "auxiliar",
+    "cooperative": { "kind": "players", "count": 2, "minimumPower": "auxiliar" },
+    "solo": { "kind": "key", "keyItem": "ferramenta" }
+   }
   },
   {
    "id": "hangar-porta-btn-fora",
