@@ -1680,9 +1680,13 @@ import { OrionInterface } from './orion-interface.mjs';
 
   function updateCamera(dt = 0, snap = false) {
     if (!state.player || !state.map) return;
+    const cameraTarget = {
+      ...state.player,
+      y: state.player.y - (FRAME_H * SCALE) / 2 + 12,
+    };
     const camera = updateCameraView(
       { x: state.cameraX, y: state.cameraY, zoom: state.cameraZoom, initialized: state.cameraInitialized },
-      state.player,
+      cameraTarget,
       state.map,
       { width: canvas.width, height: canvas.height },
       visualConfig.camera,
@@ -2326,6 +2330,10 @@ import { OrionInterface } from './orion-interface.mjs';
   }
 
   window.addEventListener('resize', resizeCanvas, { passive: true });
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(resizeCanvas).observe(canvas);
+  }
+  window.visualViewport?.addEventListener('resize', resizeCanvas, { passive: true });
 
   async function activateMobilePlay() {
     try {
