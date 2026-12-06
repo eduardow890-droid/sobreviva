@@ -58,15 +58,19 @@ legacy/apartamento/              # aplicação antiga e seus dados, arquivados
   primeiro toque, quando o navegador permite. O menu agrupa salas, configurações e
   telas de consulta, deixando a área de jogo mais limpa.
 - `public/data/visual-config.json` configura câmera, qualidade, iluminação, pós-processo
-  e partículas. A câmera usa zoom preferido de 2×, acompanha suavemente, ajusta-se para
-  manter células visíveis em telas menores e limita o deslocamento às bordas do mapa.
+  e partículas. A câmera usa zoom inteiro 2×/3× conforme a tela e o DPR, acompanha o
+  jogador com suavização exponencial e zona morta, e limita o deslocamento às bordas.
+- O deslocamento da câmera é arredondado uma vez por quadro para a grade de pixels do
+  dispositivo e compartilhado pelo mundo e pela máscara de luz. A colisão move por eixo
+  e avança até o contato sem reposicionar o ator para trás.
 - `src/shared/orion-visuals.mjs` mantém o cálculo de câmera, raycast de visibilidade e
   atualização determinística de partículas sem DOM; `src/client/lighting.mjs` desenha
   a oclusão, memória fraca de áreas vistas, emissores e pós-processo em buffers leves.
   A opção de qualidade Baixa/Média/Alta reduz as resoluções internas e a quantidade de
   raios/fontes/partículas; “Reduzir efeitos” desativa o pós-processo e partículas.
 - A cena ordena atores e objetos pela profundidade e desenha sombras elípticas,
-  emissivos e partículas simples sem novos assets pesados. `?debug=1` mostra o FPS.
+  emissivos e partículas simples sem novos assets pesados. `?debug=1` mostra o FPS;
+  as teclas `1`, `2` e `3` alternam tremor, suavização e iluminação para diagnóstico.
 - `src/client/orion-interface.mjs` mantém uma fila priorizada, sem sobreposição, com
   deduplicação, limite de frequência, rádio digitado, legendas, avisos e preferência
   de efeitos reduzidos. O retrato usa o sprite existente do jogador.

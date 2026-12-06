@@ -1,35 +1,52 @@
-export function cameraZoomForViewport(config, width, height) {
+export function cameraZoomForViewport(config, width, height, renderScale = 1) {
   const cellSize = Math.max(1, Number(config.cellSize) || 32);
   const minCells = config.minVisibleCells || {};
-  const fitWidth = width / (Math.max(1, Number(minCells.width) || 12) * cellSize);
-  const fitHeight = height / (Math.max(1, Number(minCells.height) || 7) * cellSize);
-  const preferred = Math.max(0.1, Number(config.zoom) || 2);
-  const minimum = Math.max(0.1, Number(config.minZoom) || 0.8);
-  return Math.max(minimum, Math.min(preferred, fitWidth, fitHeight));
+  const scale = Math.max(0.1, Number(renderScale) || 1);
+  const fitWidth = width / scale / (Math.max(1, Number(minCells.width) || 12) * cellSize);
+  const fitHeight = height / scale / (Math.max(1, Number(minCells.height) || 7) * cellSize);
+  const fit = Math.min(fitWidth, fitHeight);
+  const preferred = Math.max(2, Math.min(3, Math.round(Number(config.zoom) || 2)));
+  return fit >= 3 ? 3 : preferred;
 }
 
 export function updateCameraView(camera, target, map, viewport, config, dt = 0, snap = false) {
-  const zoom = cameraZoomForViewport(config, viewport.width, viewport.height);
-  const viewWidth = viewport.width / zoom;
-  const viewHeight = viewport.height / zoom;
+  const renderScale = Math.max(0.1, Number(viewport.renderScale) || 1);
+  const zoom = cameraZoomForViewport(config, viewport.width, viewport.height, renderScale);
+  const renderZoom = zoom * renderScale;
+  const viewWidth = viewport.width / renderZoom;
+  const viewHeight = viewport.height / renderZoom;
   const targetX = Math.max(0, Math.min(target.x - viewWidth / 2, map.width - viewWidth));
   const targetY = Math.max(0, Math.min(target.y - viewHeight / 2, map.height - viewHeight));
   const blend = snap || !camera.initialized
     ? 1
     : 1 - Math.exp(-Math.max(0, Number(config.smoothing) || 10) * Math.max(0, dt));
-  let x = camera.x + (targetX - camera.x) * blend;
-  let y = camera.y + (targetY - camera.y) * blend;
-  if (config.pixelSnap !== false) {
-    x = Math.round(x * zoom) / zoom;
-    y = Math.round(y * zoom) / zoom;
-  }
-  return { x, y, zoom, initialized: true };
+  const deadZone = Math.max(0, Number(config.deadZone) || 3);
+  const deltaX = targetX - camera.x;
+  const deltaY = targetY - camera.y;
+  const followX = snap || Math.abs(deltaX) > deadZone ? deltaX : 0;
+  const followY = snap || Math.abs(deltaY) > deadZone ? deltaY : 0;
+  return {
+    x: camera.x + followX * blend,
+    y: camera.y + followY * blend,
+    zoom,
+    renderZoom,
+    initialized: true,
+  };
 }
 
 export function cameraOffsets(camera, map, viewport) {
   return {
-    x: Math.round(Math.max(0, (viewport.width - map.width * camera.zoom) / 2)),
-    y: Math.round(Math.max(0, (viewport.height - map.height * camera.zoom) / 2)),
+    x: Math.max(0, (viewport.width - map.width * camera.zoom) / 2),
+    y: Math.max(0, (viewport.height - map.height * camera.zoom) / 2),
+  };
+}
+
+export function cameraRenderOffset(camera, map, viewport, shake = {}, pixelStep = 1) {
+  const offsets = cameraOffsets(camera, map, viewport);
+  const step = Math.max(0.001, Number(pixelStep) || 1);
+  return {
+    x: Math.round((offsets.x - camera.x * camera.zoom + (Number(shake.x) || 0)) / step) * step,
+    y: Math.round((offsets.y - camera.y * camera.zoom + (Number(shake.y) || 0)) / step) * step,
   };
 }
 

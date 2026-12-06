@@ -91,14 +91,15 @@ export class LightingSystem {
   getPolygon(source, obstacles, time) {
     const cached = this.cache.get(source.id);
     const interval = Math.max(0.04, Number(this.config.updateInterval) || 0.08);
+    const occlusionRadius = Number(source.occlusionRadius) || source.radius;
     const moved = !cached || Math.hypot(source.x - cached.x, source.y - cached.y) > 2;
-    const changed = !cached || Math.abs(source.radius - cached.radius) > 2;
+    const changed = !cached || Math.abs(occlusionRadius - cached.radius) > 2;
     if (!cached || moved || changed || time - cached.time >= interval) {
       const polygon = computeVisibilityPolygon(
-        source, obstacles, source.radius, this.profile.rayCount, source.ignoreId,
+        source, obstacles, occlusionRadius, this.profile.rayCount, source.ignoreId,
       );
       this.cache.set(source.id, {
-        x: source.x, y: source.y, radius: source.radius, polygon, time,
+        x: source.x, y: source.y, radius: occlusionRadius, polygon, time,
       });
       return polygon;
     }
@@ -106,7 +107,7 @@ export class LightingSystem {
   }
 
   draw(target, {
-    roomId, map, cameraX, cameraY, zoom, offsetX, offsetY, shakeX = 0, shakeY = 0,
+    roomId, map, zoom, renderOffsetX, renderOffsetY,
     players = [], obstacles = [], sources = [], time = 0,
   }) {
     const level = clamp(Number(this.state.level) || 0, 0, 1);
@@ -144,6 +145,7 @@ export class LightingSystem {
           ...player,
           id: `memory:${player.id}`,
           radius: player.flashlight.renderRadius || 0,
+          occlusionRadius: player.flashlight.radius,
         }));
       const memoryScaleX = this.memoryCanvas.width / map.width;
       const memoryScaleY = this.memoryCanvas.height / map.height;
@@ -168,8 +170,8 @@ export class LightingSystem {
     }
 
     const project = point => ({
-      x: ((point.x - cameraX) * zoom + offsetX + shakeX) * scaleX,
-      y: ((point.y - cameraY) * zoom + offsetY + shakeY) * scaleY,
+      x: (point.x * zoom + renderOffsetX) * scaleX,
+      y: (point.y * zoom + renderOffsetY) * scaleY,
     });
     const memoryAlpha = clamp(Number(this.config.memoryOpacity ?? 0.14), 0, 0.35);
     if (memoryAlpha > 0) {
@@ -177,9 +179,8 @@ export class LightingSystem {
       context.globalCompositeOperation = 'destination-out';
       context.globalAlpha = memoryAlpha;
       context.setTransform(scaleX, 0, 0, scaleY, 0, 0);
-      context.translate(offsetX + shakeX, offsetY + shakeY);
+      context.translate(renderOffsetX, renderOffsetY);
       context.scale(zoom, zoom);
-      context.translate(-cameraX, -cameraY);
       context.drawImage(this.memoryCanvas, 0, 0, map.width, map.height);
       context.restore();
     }
@@ -188,14 +189,15 @@ export class LightingSystem {
       ...players.filter(player => player.flashlight?.on && player.flashlight.intensity > 0)
         .map(player => ({
           ...player, id: `player:${player.id}`, radius: player.flashlight.renderRadius || 0,
+          occlusionRadius: player.flashlight.radius,
           intensity: player.flashlight.intensity, color: '255,235,182',
         })),
       ...sources
         .map(source => ({
           ...source,
           distance: Math.hypot(
-            source.x - (cameraX + this.viewportWidth / zoom / 2),
-            source.y - (cameraY + this.viewportHeight / zoom / 2),
+            source.x - (this.viewportWidth / 2 - renderOffsetX) / zoom,
+            source.y - (this.viewportHeight / 2 - renderOffsetY) / zoom,
           ),
         }))
         .sort((a, b) => a.distance - b.distance)

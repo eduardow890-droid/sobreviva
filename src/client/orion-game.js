@@ -33,7 +33,7 @@ import {
 } from '../shared/objectives.mjs';
 import { activateTimedPuzzle } from '../shared/orion-puzzles.mjs';
 import {
-  cameraOffsets, collectEmissiveSources, createParticlePool, emitParticle,
+  cameraRenderOffset, collectEmissiveSources, createParticlePool, emitParticle,
   nextParticleRandom, resetParticlePool, updateCameraView, updateParticlePool,
 } from '../shared/orion-visuals.mjs';
 import {
@@ -98,8 +98,11 @@ import { OrionInterface } from './orion-interface.mjs';
 
   const state = {
     room: null, map: null, atlas: null, player: null, player2: null, zombies: [],
-    time: 0, cameraShake: 0, cameraStrength: 0, cameraX: 0, cameraY: 0, cameraZoom: 2,
+    time: 0, cameraShake: 0, cameraShakeDuration: 0, cameraStrength: 0,
+    cameraX: 0, cameraY: 0, cameraZoom: 2, cameraRenderZoom: 2,
+    cameraRenderOffsetX: 0, cameraRenderOffsetY: 0,
     cameraInitialized: false, inputLocked: false,
+    visualFlashlights: {},
     inventory: [null, null, null, null], stats: { hunger: 100, thirst: 100, fatigue: 0, stamina: 100 },
     objective: null, objectiveRoom: null, objectiveTarget: null, objectiveDescription: '',
     objectiveDefinition: null, objectiveProgress: null, currentObjectiveId: null,
@@ -125,6 +128,7 @@ import { OrionInterface } from './orion-interface.mjs';
       volume: 0.55, captions: true, reducedEffects: false, interfaceSize: 'medium',
       controlSide: 'right', cleanHud: false, quality: 'medium',
     },
+    debugCameraShake: true, debugCameraSmoothing: true, debugLighting: true,
   };
 
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
@@ -320,13 +324,39 @@ import { OrionInterface } from './orion-interface.mjs';
     ];
   }
 
-  function blocked(x, y, radius, except) {
-    return solidRects(except).some(rect => circleOverlapsRect(x, y, radius, rect));
+  function blocked(x, y, radius, rects) {
+    return rects.some(rect => circleOverlapsRect(x, y, radius, rect));
+  }
+
+  function moveAxis(actor, amount, axis, rects) {
+    if (!amount) return;
+    const start = actor[axis];
+    const candidate = start + amount;
+    const collides = position => blocked(
+      axis === 'x' ? position : actor.x,
+      axis === 'y' ? position : actor.y,
+      actor.radius,
+      rects,
+    );
+    if (!collides(candidate)) {
+      actor[axis] = candidate;
+      return;
+    }
+
+    let clear = 0;
+    let hit = 1;
+    for (let iteration = 0; iteration < 8; iteration += 1) {
+      const midpoint = (clear + hit) / 2;
+      if (collides(start + amount * midpoint)) hit = midpoint;
+      else clear = midpoint;
+    }
+    if (clear > 0) actor[axis] = start + amount * clear;
   }
 
   function move(actor, dx, dy, except) {
-    if (!blocked(actor.x + dx, actor.y, actor.radius, except)) actor.x += dx;
-    if (!blocked(actor.x, actor.y + dy, actor.radius, except)) actor.y += dy;
+    const rects = solidRects(except);
+    moveAxis(actor, dx, 'x', rects);
+    moveAxis(actor, dy, 'y', rects);
     actor.x = clamp(actor.x, actor.radius + 8, state.map.width - actor.radius - 8);
     actor.y = clamp(actor.y, actor.radius + 8, state.map.height - actor.radius - 8);
   }
@@ -612,7 +642,9 @@ import { OrionInterface } from './orion-interface.mjs';
         const snapshot = JSON.parse(JSON.stringify({
           room: state.room,
           camera: {
-            x: state.cameraX, y: state.cameraY, zoom: state.cameraZoom,
+            x: state.cameraX, y: state.cameraY, zoom: state.cameraRenderZoom,
+            displayZoom: state.cameraZoom,
+            offsetX: state.cameraRenderOffsetX, offsetY: state.cameraRenderOffsetY,
             viewportWidth: canvas.width, viewportHeight: canvas.height,
           },
           players: [state.player, state.player2].filter(Boolean).map(actor => ({
@@ -1685,18 +1717,40 @@ import { OrionInterface } from './orion-interface.mjs';
       y: state.player.y - (FRAME_H * SCALE) / 2 + 12,
     };
     const camera = updateCameraView(
-      { x: state.cameraX, y: state.cameraY, zoom: state.cameraZoom, initialized: state.cameraInitialized },
+      {
+        x: state.cameraX, y: state.cameraY, zoom: state.cameraRenderZoom,
+        initialized: state.cameraInitialized,
+      },
       cameraTarget,
       state.map,
-      { width: canvas.width, height: canvas.height },
+      { width: canvas.width, height: canvas.height, renderScale: state.canvasScale },
       visualConfig.camera,
       dt,
-      snap,
+      snap || !state.debugCameraSmoothing,
     );
     state.cameraX = camera.x;
     state.cameraY = camera.y;
     state.cameraZoom = camera.zoom;
+    state.cameraRenderZoom = camera.renderZoom;
     state.cameraInitialized = camera.initialized;
+  }
+
+  function startCameraShake(strength, duration) {
+    const requestedDuration = Number(duration);
+    const safeDuration = Number.isFinite(requestedDuration) && requestedDuration > 0
+      ? requestedDuration
+      : 0.4;
+    state.cameraShake = safeDuration;
+    state.cameraShakeDuration = safeDuration;
+    state.cameraStrength = Math.max(0, Number(strength) || 0);
+  }
+
+  function advanceCameraShake(dt) {
+    state.cameraShake = Math.max(0, state.cameraShake - Math.max(0, Number(dt) || 0));
+    if (state.cameraShake === 0) {
+      state.cameraShakeDuration = 0;
+      state.cameraStrength = 0;
+    }
   }
 
   async function loadRoom(id, {
@@ -1779,17 +1833,15 @@ import { OrionInterface } from './orion-interface.mjs';
     }
     const scale = SCALE * (isPlayer ? 1 : actor.scale || 1);
     const w = FRAME_W * scale, h = FRAME_H * scale;
-    const renderX = Math.round(actor.x * state.cameraZoom) / state.cameraZoom;
-    const renderY = Math.round(actor.y * state.cameraZoom) / state.cameraZoom;
     ctx.save();
     if (!isPlayer && actor.type === 'mutante') ctx.filter = 'hue-rotate(-18deg) saturate(1.25)';
     else if (!isPlayer && actor.type === 'rastejante') ctx.filter = 'saturate(0.7)';
     if (isPlayer && actor.downed) {
-      ctx.translate(renderX, renderY);
+      ctx.translate(actor.x, actor.y);
       ctx.rotate(Math.PI / 2);
       ctx.drawImage(sheet, f.sx, f.sy, FRAME_W, FRAME_H, -w / 2, -h + 12, w, h);
     } else {
-      ctx.drawImage(sheet, f.sx, f.sy, FRAME_W, FRAME_H, renderX - w / 2, renderY - h + 12, w, h);
+      ctx.drawImage(sheet, f.sx, f.sy, FRAME_W, FRAME_H, actor.x - w / 2, actor.y - h + 12, w, h);
     }
     ctx.restore();
   }
@@ -1936,6 +1988,7 @@ import { OrionInterface } from './orion-interface.mjs';
   }
 
   function drawObjectEmission(object) {
+    if (!state.debugLighting) return;
     const definition = object.lightSource
       || visualConfig.lighting.emissiveSprites?.[object.sprite];
     if (!definition) return;
@@ -2091,11 +2144,8 @@ import { OrionInterface } from './orion-interface.mjs';
         const angle = (Math.atan2(dy, dx) + Math.PI * 2) % (Math.PI * 2);
         const arrows = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
         const arrow = arrows[Math.round(angle / (Math.PI / 4)) % 8];
-        const offsets = cameraOffsets(
-          { zoom: state.cameraZoom }, state.map, { width: canvas.width, height: canvas.height },
-        );
-        const partnerX = (partner.x - state.cameraX) * state.cameraZoom + offsets.x;
-        const partnerY = (partner.y - state.cameraY) * state.cameraZoom + offsets.y;
+        const partnerX = partner.x * state.cameraRenderZoom + state.cameraRenderOffsetX;
+        const partnerY = partner.y * state.cameraRenderZoom + state.cameraRenderOffsetY;
         const offscreen = partnerX < 0 || partnerX > canvas.width || partnerY < 0 || partnerY > canvas.height;
         setHudText('#hud-partner-direction',
           `${offscreen ? `${arrow} ` : ''}${Math.round(Math.hypot(dx, dy) / 32)} CÉLULAS`);
@@ -2189,21 +2239,33 @@ import { OrionInterface } from './orion-interface.mjs';
     if (!state.map || !state.mapImage) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = false;
-    const zoom = state.cameraZoom;
-    const offsets = cameraOffsets(
-      { zoom }, state.map, { width: canvas.width, height: canvas.height },
-    );
+    const zoom = state.cameraRenderZoom;
+    const viewport = { width: canvas.width, height: canvas.height };
     const shakeScale = state.options.reducedEffects ? 0.28 : 1;
-    const shakeStrength = Math.min(
-      Number(visualConfig.camera.shakeMax) || 8,
-      state.cameraStrength,
-    ) * state.canvasScale * shakeScale;
-    const shakeX = Math.round(Math.sin(state.time * 47) * shakeStrength * 0.5);
-    const shakeY = Math.round(Math.cos(state.time * 53) * shakeStrength * 0.5);
+    const shakeEnvelope = state.cameraShakeDuration > 0
+      ? clamp(state.cameraShake / state.cameraShakeDuration, 0, 1)
+      : 0;
+    const shakeStrength = state.debugCameraShake && state.cameraShake > 0
+      ? Math.min(Number(visualConfig.camera.shakeMax) || 8, state.cameraStrength)
+        * shakeEnvelope * state.canvasScale * shakeScale
+      : 0;
+    const devicePixelRatio = Math.max(0.1, Number(window.devicePixelRatio) || 1);
+    const renderPixelStep = state.canvasScale / devicePixelRatio;
+    const renderOffset = cameraRenderOffset(
+      { x: state.cameraX, y: state.cameraY, zoom },
+      state.map,
+      viewport,
+      {
+        x: Math.sin(state.time * 47) * shakeStrength * 0.5,
+        y: Math.cos(state.time * 53) * shakeStrength * 0.5,
+      },
+      renderPixelStep,
+    );
+    state.cameraRenderOffsetX = renderOffset.x;
+    state.cameraRenderOffsetY = renderOffset.y;
     ctx.save();
-    ctx.translate(shakeX + offsets.x, shakeY + offsets.y);
+    ctx.translate(renderOffset.x, renderOffset.y);
     ctx.scale(zoom, zoom);
-    ctx.translate(-state.cameraX, -state.cameraY);
     ctx.drawImage(state.mapImage, 0, 0, state.map.width, state.map.height);
     const renderables = (state.map.objects || []).map(object => ({
       kind: 'object', object, depth: object.y + object.h,
@@ -2270,36 +2332,53 @@ import { OrionInterface } from './orion-interface.mjs';
       visualConfig.lighting.emissiveSprites,
       state.time,
     );
-    lighting.draw(ctx, {
-      roomId: state.room,
-      map: state.map,
-      cameraX: state.cameraX,
-      cameraY: state.cameraY,
-      zoom,
-      offsetX: offsets.x,
-      offsetY: offsets.y,
-      shakeX,
-      shakeY,
-      players: [state.player, state.player2].filter(Boolean),
-      obstacles,
-      sources: lightSources,
-      time: state.time,
-    });
+    if (state.debugLighting) {
+      lighting.draw(ctx, {
+        roomId: state.room,
+        map: state.map,
+        cameraX: state.cameraX,
+        cameraY: state.cameraY,
+        zoom,
+        renderOffsetX: renderOffset.x,
+        renderOffsetY: renderOffset.y,
+        players: [state.player, state.player2].filter(Boolean).map(player => {
+          const visual = state.visualFlashlights[player.id];
+          return {
+            ...player,
+            flashlight: {
+              ...player.flashlight,
+              on: visual ? visual.intensity > 0.001 : player.flashlight?.on,
+              intensity: visual?.intensity ?? player.flashlight?.intensity,
+              renderRadius: visual?.radius ?? player.flashlight?.renderRadius,
+            },
+          };
+        }),
+        obstacles,
+        sources: lightSources,
+        time: state.time,
+      });
+    }
     const alertLevel = Math.max(0, ...state.zombies.map(enemy => Number(enemy.alert) || 0));
     const healthTension = state.player?.health < 35
       ? clamp((35 - state.player.health) / 35, 0, 1) * 0.45
       : 0;
     const tension = Math.max(alertLevel, healthTension, clamp(state.cameraShake * 1.5, 0, 1));
-    lighting.applyPostProcess(ctx, tension, state.time);
+    if (state.debugLighting) lighting.applyPostProcess(ctx, tension, state.time);
     if (params.get('debug') === '1') {
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = 'rgba(0,0,0,.68)';
-      ctx.fillRect(6, 6, 138, 24);
+      ctx.fillRect(6, 6, Math.min(canvas.width - 12, 340), 42);
       ctx.fillStyle = '#d8e6db';
       ctx.font = '12px monospace';
       ctx.textAlign = 'left';
       ctx.fillText(`${state.fps} FPS · ${state.options.quality.toUpperCase()}`, 12, 22);
+      ctx.font = '10px monospace';
+      ctx.fillText(
+        `1 Tremor ${state.debugCameraShake ? 'ON' : 'OFF'} · 2 Suave ${state.debugCameraSmoothing ? 'ON' : 'OFF'} · 3 Luz ${state.debugLighting ? 'ON' : 'OFF'}`,
+        12,
+        38,
+      );
       ctx.restore();
     }
   }
@@ -2362,7 +2441,7 @@ import { OrionInterface } from './orion-interface.mjs';
       lights: { set: step => lighting.set(step) }, audio,
       power: { set: (sector, power) => changePower(sector, power) },
       flashlight: { set: step => configureFlashlights(step) },
-      camera: { shake: (strength, duration) => { state.cameraShake = duration; state.cameraStrength = strength; } },
+      camera: { shake: startCameraShake },
       input: { lock: value => { state.inputLocked = value; }, isLocked: () => state.inputLocked },
       objective: { set: (text, room) => {
         state.objective = text;
@@ -2665,8 +2744,7 @@ import { OrionInterface } from './orion-interface.mjs';
         else if (eventStep.type === 'alarm') audio.setAlarm(eventStep.enabled);
         else if (eventStep.type === 'ventilation') audio.setVentilation(eventStep.level);
         else if (eventStep.type === 'cameraShake') {
-          state.cameraShake = eventStep.duration || 0.4;
-          state.cameraStrength = eventStep.strength || 2;
+          startCameraShake(eventStep.strength || 2, eventStep.duration || 0.4);
         }
       } else if (output.type === 'thought') {
         interfaceUi.enqueue({
@@ -2959,16 +3037,29 @@ import { OrionInterface } from './orion-interface.mjs';
         state.pendingIntents = [];
       }
     }
-    if (!onlineMode) for (const actor of [state.player, state.player2].filter(Boolean)) {
-      const result = updateFlashlight(actor.flashlight, dt, {
-        instability: sectorFlashlightInstability(),
-        forceFailure: !!actor.flashlight.forceFailurePending,
-        reducedEffects: lighting.reduced,
-      });
-      actor.flashlight = result.state;
-      if (result.failed) audio.play('flashlight-failure');
-      if (actor.flashlight.on) actor.flashlight.forceFailurePending = false;
-      actor.flashlight.renderRadius = flashlightRadius(actor.flashlight, state.time);
+    for (const actor of [state.player, state.player2].filter(Boolean)) {
+      if (!onlineMode) {
+        const result = updateFlashlight(actor.flashlight, dt, {
+          instability: sectorFlashlightInstability(),
+          forceFailure: !!actor.flashlight.forceFailurePending,
+          reducedEffects: lighting.reduced,
+        });
+        actor.flashlight = result.state;
+        if (result.failed) audio.play('flashlight-failure');
+        if (actor.flashlight.on) actor.flashlight.forceFailurePending = false;
+      }
+      const flashlight = actor.flashlight || {};
+      const targetIntensity = flashlight.on ? clamp(Number(flashlight.intensity) || 0, 0, 1) : 0;
+      const previousIntensity = state.visualFlashlights[actor.id]?.intensity ?? targetIntensity;
+      const blend = 1 - Math.exp(-18 * Math.max(0, dt));
+      const intensity = previousIntensity + (targetIntensity - previousIntensity) * blend;
+      const radius = flashlightRadius({
+        ...flashlight,
+        on: intensity > 0.001,
+        has: flashlight.has,
+        intensity,
+      }, state.time);
+      state.visualFlashlights[actor.id] = { intensity, radius };
     }
     if (!onlineMode && state.gameActive && !state.gameOver && !state.uiLocked) {
       updateEnemies(dt);
@@ -2981,7 +3072,7 @@ import { OrionInterface } from './orion-interface.mjs';
     }
     if (state.gameActive && !state.gameOver && !state.uiLocked) updateVisualParticles(dt);
     lighting.update(dt);
-    state.cameraShake = Math.max(0, state.cameraShake - dt);
+    advanceCameraShake(dt);
     transitionIfNeeded();
     if (!onlineMode) updateConnector();
     if (!onlineMode && state.gameActive && !state.transit) {
@@ -3009,6 +3100,15 @@ import { OrionInterface } from './orion-interface.mjs';
 
   window.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
+    if (params.get('debug') === '1' && ['1', '2', '3'].includes(k)) {
+      if (!e.repeat) {
+        if (k === '1') state.debugCameraShake = !state.debugCameraShake;
+        if (k === '2') state.debugCameraSmoothing = !state.debugCameraSmoothing;
+        if (k === '3') state.debugLighting = !state.debugLighting;
+      }
+      e.preventDefault();
+      return;
+    }
     keys.add(k);
     if (k === 'escape') {
       const active = [gameMenuPanel, codePanel, terminalPanel, inventoryPanel].find(panel => panel && !panel.hidden);
