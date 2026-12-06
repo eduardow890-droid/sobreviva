@@ -92,6 +92,7 @@ import { OrionInterface } from './orion-interface.mjs';
   const localTwo = params.get('mode') === 'local2' && params.get('debug') === '1';
   const SAVE_KEY = 'sobreviva.orion.save';
   const OPTIONS_KEY = 'sobreviva.orion.options';
+  const PLAYER_APPEARANCE_KEY = 'sobreviva.orion.playerAppearance';
   const keys = new Set();
   const DIR = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   const FRAME_W = 32, FRAME_H = 40, SCALE = 1.6;
@@ -128,6 +129,7 @@ import { OrionInterface } from './orion-interface.mjs';
       volume: 0.55, captions: true, reducedEffects: false, interfaceSize: 'medium',
       controlSide: 'right', cleanHud: false, quality: 'medium',
     },
+    customPlayerSpriteData: '',
     debugCameraShake: true, debugCameraSmoothing: true, debugLighting: true,
   };
 
@@ -145,6 +147,7 @@ import { OrionInterface } from './orion-interface.mjs';
     for (const [selector, key] of [
       ['#title-start', 'start'], ['#continue-game', 'continue'], ['#new-game', 'solo'],
       ['#open-coop', 'coop'], ['#open-options', 'options'], ['#online-create', 'createRoom'],
+      ['#customize-player-start', 'customizePlayer'], ['#customize-player-lobby', 'customizePlayer'],
       ['#online-join', 'joinRoom'], ['#lobby-ready', 'ready'], ['#game-menu-close', 'resume'],
       ['#pause-options', 'options'], ['#pause-quit', 'quit'], ['#touch-inventory', 'inventory'],
     ]) {
@@ -1834,8 +1837,28 @@ import { OrionInterface } from './orion-interface.mjs';
     const scale = SCALE * (isPlayer ? 1 : actor.scale || 1);
     const w = FRAME_W * scale, h = FRAME_H * scale;
     ctx.save();
-    if (!isPlayer && actor.type === 'mutante') ctx.filter = 'hue-rotate(-18deg) saturate(1.25)';
-    else if (!isPlayer && actor.type === 'rastejante') ctx.filter = 'saturate(0.7)';
+    if (!isPlayer) {
+      const style = {
+        comum: [-4, 1.02, 0.98],
+        rastejante: [34, 1.22, 0.82],
+        mutante: [-52, 1.55, 1.08],
+        adormecido: [154, 0.78, 0.7],
+      }[actor.type] || [0, 1, 1];
+      let seed = Number(actor.variantSeed) >>> 0;
+      if (!seed) {
+        seed = 2166136261;
+        for (const char of String(actor.id || actor.type)) {
+          seed = Math.imul(seed ^ char.charCodeAt(0), 16777619) >>> 0;
+        }
+      }
+      seed = (Math.imul(seed ^ (seed >>> 16), 0x45d9f3b) >>> 0);
+      const hueVariation = seed % 31 - 15;
+      const saturationVariation = ((seed >>> 8) % 17 - 8) / 100;
+      const brightnessVariation = ((seed >>> 16) % 13 - 6) / 100;
+      ctx.filter = `hue-rotate(${style[0] + hueVariation}deg) `
+        + `saturate(${Math.max(0.55, style[1] + saturationVariation)}) `
+        + `brightness(${Math.max(0.5, style[2] + brightnessVariation)})`;
+    }
     if (isPlayer && actor.downed) {
       ctx.translate(actor.x, actor.y);
       ctx.rotate(Math.PI / 2);
@@ -2285,7 +2308,9 @@ import { OrionInterface } from './orion-interface.mjs';
       drawGroundShadow(actor.x, actor.y + 11, 12 * (actor.scale || 1));
       drawActor(
         actor,
-        renderable.kind === 'enemy' ? sheets.zombie : sheets.player,
+        renderable.kind === 'enemy'
+          ? sheets.zombie
+          : actor === state.player ? sheets.player : sheets.playerBase,
         renderable.kind === 'enemy' ? sheets.zombieMeta : sheets.playerMeta,
         renderable.kind === 'enemy' ? 'zombie' : 'player',
       );
@@ -2389,6 +2414,94 @@ import { OrionInterface } from './orion-interface.mjs';
   let runner;
   let   network = null;
   let wakeLock = null;
+
+  async function applySavedPlayerAppearance() {
+    let serialized;
+    try {
+      serialized = localStorage.getItem(PLAYER_APPEARANCE_KEY);
+    } catch (error) {
+      console.error('Não foi possível ler o visual salvo do personagem.', error);
+      return false;
+    }
+    if (!serialized || serialized === state.customPlayerSpriteData) return false;
+
+    let appearance;
+    try {
+      appearance = JSON.parse(serialized);
+    } catch (error) {
+      console.error('O visual salvo do personagem está inválido.', error);
+      return false;
+    }
+    if (appearance?.version !== 1 || typeof appearance.spriteData !== 'string'
+      || !appearance.spriteData.startsWith('data:image/png;base64,')) {
+      console.error('O visual salvo não contém um spritesheet PNG compatível.');
+      return false;
+    }
+
+    try {
+      sheets.player = await loadImage(appearance.spriteData);
+    } catch (error) {
+      console.error('Não foi possível carregar o spritesheet personalizado.', error);
+      return false;
+    }
+    state.customPlayerSpriteData = serialized;
+    if (interfaceUi && sheets.playerMeta) interfaceUi.setPortrait(sheets.player, sheets.playerMeta);
+    return true;
+  }
+
+  function openPlayerStudio() {
+    const url = new URL('./tools/sprite-studio/player-studio/index.html', document.baseURI);
+    const studioWindow = window.open(url.href, '_blank');
+    if (!studioWindow) {
+      console.error('O navegador bloqueou a janela do editor de personagem.');
+      dialog.textContent = 'Permita a abertura do editor para montar o personagem.';
+    }
+  }
+
+  function returnToMainMenuAfterAppearance() {
+    if (state.gameActive && !onlineMode) persistGame();
+    network?.close();
+    network = null;
+    gameMenuPanel.hidden = true;
+    optionsPanel.hidden = true;
+    document.querySelector('#game-menu-toggle')?.setAttribute('aria-expanded', 'false');
+    showMainMenu();
+  }
+
+  function announcePlayerAppearance() {
+    const text = 'VISUAL DO PERSONAGEM ATUALIZADO';
+    if (interfaceUi) {
+      interfaceUi.enqueue({
+        id: 'playerAppearanceApplied',
+        text,
+        category: 'confirmation',
+        mode: 'notice',
+        priority: 80,
+        duration: 3,
+      });
+    } else {
+      document.querySelector('#save-message').textContent = text;
+    }
+  }
+
+  function refreshPlayerAppearance({ returnToMenu = false } = {}) {
+    applySavedPlayerAppearance().then(applied => {
+      if (!applied) return;
+      announcePlayerAppearance();
+      if (returnToMenu) returnToMainMenuAfterAppearance();
+    });
+  }
+
+  window.addEventListener('storage', event => {
+    if (event.key !== PLAYER_APPEARANCE_KEY || !event.newValue) return;
+    let returnToMenu = false;
+    try {
+      returnToMenu = JSON.parse(event.newValue).returnToMenu === true;
+    } catch (error) {
+      console.error('Não foi possível ler a ação do visual salvo.', error);
+    }
+    refreshPlayerAppearance({ returnToMenu });
+  });
 
   function resizeCanvas() {
     const bounds = canvas.getBoundingClientRect();
@@ -2857,7 +2970,9 @@ import { OrionInterface } from './orion-interface.mjs';
     state.spawnDefinition = spawnDefinition;
     state.objectiveDefinition = objectiveDefinition;
     state.objectiveProgress = createObjectiveState(objectiveDefinition);
-    sheets.playerMeta = playerMeta; sheets.zombieMeta = zombieMeta; sheets.player = playerSheet; sheets.zombie = zombieSheet;
+    sheets.playerMeta = playerMeta; sheets.zombieMeta = zombieMeta;
+    sheets.playerBase = playerSheet; sheets.player = playerSheet; sheets.zombie = zombieSheet;
+    await applySavedPlayerAppearance();
     state.atlas = atlas;
     await loadRoom(navigation.startRoom);
     setupRunner(definition);
@@ -2903,6 +3018,7 @@ import { OrionInterface } from './orion-interface.mjs';
       startPanel.hidden = true;
       document.body.classList.add('menu-state');
     }
+    if (!onlineMode && params.get('menu') === '1') showMainMenu();
     document.querySelector('#skip-prologue').disabled = false;
     if (onlineMode) {
       const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -3243,6 +3359,8 @@ import { OrionInterface } from './orion-interface.mjs';
     openOptions(startPanel);
     syncUiLock();
   });
+  document.querySelector('#customize-player-start')?.addEventListener('click', openPlayerStudio);
+  document.querySelector('#customize-player-lobby')?.addEventListener('click', openPlayerStudio);
   document.querySelector('#pause-options')?.addEventListener('click', () => {
     openOptions(gameMenuPanel);
     syncUiLock();

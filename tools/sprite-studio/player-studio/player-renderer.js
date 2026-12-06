@@ -63,9 +63,6 @@
     if (hs == 1) { p(hx-1, hy-1, hw+2, 3, H); if (v == 1) p(hx-1, hy-1, hw+2, 13, H); else if (sd) p(hx-1, hy+2, 4, 10, H); else { p(hx-1, hy+2, 2, 10, H); p(hx+hw-1, hy+2, 2, 10, H); } }
     if (hs == 3) { p(hx, hy-2, hw, v == 1 ? 6 : 4, H); if (v == 0) p(hx-1, hy+2, hw+2, 1, dk(H,-25)); else if (sd) p(hx+hw-1, hy+2, 4, 1, dk(H,-25)); }
     if (hs == 4) { p(hx, hy-1, hw, v == 1 ? 8 : 3, H); for (let i = 0; i < 5; i++) p(hx + (rnd() * hw | 0), hy - 2, 1, 2, H); }
-    const WP = [null, { len:14, hl:4, gw:2, hw:3, gc:'#3a2a20', c:'#b98a52' }, { len:7, hl:2, gw:1, hw:2, gc:'#2a2a2a', c:'#dfe5ea' }, { len:14, hl:3, gw:2, hw:2, gc:'#333', c:'#8a929c' }, { len:10, hl:5, gw:2, hw:4, gc:'#2a2a2a', c:'#444b52' }];
-    if (hand && P.wa != null && c.weapon > 0) { const W = WP[c.weapon], an = P.wa * Math.PI / 180, k = sd ? 1 : .35;
-      for (let i = 0; i < W.len; i++) { const q = i < W.hl; p(hand[0] + (aw >> 1) + Math.cos(an) * i * k, hand[1] + 1 + Math.sin(an) * i, q ? W.gw : W.hw, q ? W.gw : W.hw, q ? W.gc : W.c); } }
     if (hand && P.item) p(hand[0], hand[1] - 2, 3, 3, '#c9a24a');
     if (P.flash) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,60,60,.45)'; g.fillRect(0, 0, ZS.W, ZS.H); g.globalCompositeOperation = 'source-over'; }
   }

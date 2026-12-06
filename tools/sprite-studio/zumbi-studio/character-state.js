@@ -6,9 +6,10 @@ ZS.ANIMS = [['idle',4,6,1],['walk',6,10,1],['run',6,14,1],['attack',5,12,0],['sc
 ZS.DIRS = ['down','up','left','right'];
 ZS.DEFAULT = { skin:'#9bb08a', eyes:'#d8e84a', hair:'#2b211a', hs:0, ss:0, shirt:'#3f4c5c', inner:'#42594a', pants:'#252d36', shoes:'#181c22', badge:'#9ec4c5', body:1, decay:40, wounds:2, tears:2, seed:1 };
 ZS.PRESETS = {
-  escritorio: {},
-  brutamontes: { body:2, shirt:'#5c2f2f', decay:60, wounds:3, hs:2 },
-  magro: { body:0, skin:'#a8b59a', decay:70, tears:4, hs:4 }
+  comum: {},
+  rastejante: { body:0, skin:'#829679', eyes:'#d4e34b', shirt:'#38493d', decay:68, wounds:3, tears:4, hs:4 },
+  mutante: { body:2, skin:'#849c78', eyes:'#f0bf45', shirt:'#5c2f2f', pants:'#352a36', decay:78, wounds:5, tears:4, hs:2 },
+  adormecido: { body:1, skin:'#a8b59a', eyes:'#c2d0b6', shirt:'#59636b', decay:24, wounds:1, tears:1, hs:0 },
 };
 ZS.FIELDS = [
   ['skin','color','Pele'],['eyes','color','Olhos'],['hair','color','Cor do cabelo'],

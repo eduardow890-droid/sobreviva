@@ -43,8 +43,10 @@ function staticFile(pathname) {
   let decoded;
   try { decoded = decodeURIComponent(pathname); } catch { return null; }
   const isSource = decoded === '/src' || decoded.startsWith('/src/');
-  const base = isSource ? sourceRoot : publicRoot;
-  const relative = isSource ? decoded.slice('/src'.length) : decoded;
+  const isTool = decoded === '/tools' || decoded.startsWith('/tools/');
+  const base = isSource ? sourceRoot : isTool ? path.join(root, 'tools') : publicRoot;
+  const relative = isSource ? decoded.slice('/src'.length)
+    : isTool ? decoded.slice('/tools'.length) : decoded;
   const filename = path.resolve(base, relative === '/' || relative === '' ? 'index.html' : `.${relative}`);
   return filename === base || filename.startsWith(`${base}${path.sep}`) ? filename : null;
 }

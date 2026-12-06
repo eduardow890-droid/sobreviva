@@ -2,7 +2,7 @@ import {
   DATA_FILES, MAP_ROOMS, PATHS, SPRITE_FILES, dataUrl, mapDataUrl, spriteUrl,
 } from './src/shared/paths.mjs';
 
-const CACHE = 'sobreviva-orion-v14';
+const CACHE = 'sobreviva-orion-v17';
 const CORE = [
   './index.html',
   './styles/prologo.css',
@@ -53,6 +53,20 @@ const CORE = [
   './src/shared/orion-puzzles.mjs',
   './src/shared/orion-save.mjs',
   './src/shared/paths.mjs',
+  './tools/sprite-studio/player-studio/index.html',
+  './tools/sprite-studio/player-studio/style.css',
+  './tools/sprite-studio/player-studio/player-state.js',
+  './tools/sprite-studio/player-studio/player-renderer.js',
+  './tools/sprite-studio/player-studio/player-editor.js',
+  './tools/sprite-studio/player-studio/player-export.js',
+  './tools/sprite-studio/player-studio/script.js',
+  './tools/sprite-studio/zumbi-studio/index.html',
+  './tools/sprite-studio/zumbi-studio/style.css',
+  './tools/sprite-studio/zumbi-studio/character-state.js',
+  './tools/sprite-studio/zumbi-studio/zombie-renderer.js',
+  './tools/sprite-studio/zumbi-studio/zombie-editor.js',
+  './tools/sprite-studio/zumbi-studio/zombie-export.js',
+  './tools/sprite-studio/zumbi-studio/script.js',
 ];
 
 for (const room of MAP_ROOMS) CORE.push(`./${mapDataUrl(room)}`, `./${mapDataUrl(room, 'png')}`);

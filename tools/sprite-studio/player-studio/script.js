@@ -39,6 +39,30 @@ ZS.mountStudio = (opt = {}) => {
   $('#btn-reset').onclick = () => { ZS.reset(); sync(); refresh(); };
   $('#btn-export-png').onclick = () => ZS.sheet().toBlob(b => ZS.download('player.png', b));
   $('#btn-export-json').onclick = () => ZS.download('player.json', JSON.stringify(ZS.phaserJSON(), null, 2));
+  $('#btn-use-in-game').onclick = () => {
+    const status = $('#apply-status');
+    try {
+      const spriteData = ZS.sheet().toDataURL('image/png');
+      localStorage.setItem('sobreviva.orion.playerAppearance', JSON.stringify({
+        version: 1,
+        spriteData,
+        profile: { ...ZS.state, weapon: 0 },
+        returnToMenu: true,
+        requestId: Date.now(),
+      }));
+      if (window.opener && !window.opener.closed) {
+        status.textContent = 'Visual aplicado. Voltando ao menu do jogo…';
+        window.opener.focus();
+        window.close();
+      } else {
+        status.textContent = 'Visual aplicado. Abrindo o menu do Sobreviva…';
+        window.location.assign(new URL('../../../index.html?menu=1', location.href));
+      }
+    } catch (error) {
+      console.error('Não foi possível aplicar o visual no jogo.', error);
+      status.textContent = 'Não foi possível salvar o visual neste navegador.';
+    }
+  };
   $('#btn-copy-code').onclick = () => navigator.clipboard && navigator.clipboard.writeText(ZS.phaserCode());
   $('#btn-download-code').onclick = () => ZS.download('player-phaser.js', ZS.phaserCode());
   $('#fps-val').textContent = cur.fps; $('#rng-fps').value = cur.fps;

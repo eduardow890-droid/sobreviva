@@ -14,6 +14,12 @@ for (const directory of ['client', 'shared']) {
   await cp(path.join(root, 'src', directory), destination, { recursive: true });
 }
 
+await cp(
+  path.join(root, 'tools/sprite-studio'),
+  path.join(output, 'tools/sprite-studio'),
+  { recursive: true },
+);
+
 const indexPath = path.join(output, 'index.html');
 const index = await readFile(indexPath, 'utf8');
 const pagesIndex = index.replace(

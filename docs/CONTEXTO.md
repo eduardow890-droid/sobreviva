@@ -79,6 +79,16 @@ legacy/apartamento/              # aplicação antiga e seus dados, arquivados
 - A abertura/menu e a sala de espera são por aparelho. A sala retransmite apenas
   presença, pronto e aparência cosmética; pausa e opções permanecem locais, e a
   simulação/regras do jogo não são alteradas por essas telas.
+- Os studios de sprites do jogador e de infectados ficam em
+  `tools/sprite-studio/{player-studio,zumbi-studio}` e são servidos pelo dev server e
+  copiados para o build do Pages. O editor do jogador exporta spritesheet sem armas;
+  o botão “Montar personagem” abre o studio, salva o PNG no armazenamento local e o
+  aplica ao jogador deste aparelho e retorna ao menu. A aplicação também é detectada
+  quando o studio está em outra aba, com confirmação visível no jogo. Cores de
+  pele/cabelo/roupa, tipo físico e mochila são configuráveis no studio.
+- Os infectados mantêm seus tipos e comportamentos existentes, mas recebem paletas
+  visuais próprias por tipo e pequenas variações estáveis por `variantSeed`; presets
+  para comum, rastejante, mutante e adormecido também estão disponíveis no studio.
 - A interface móvel prioriza paisagem, áreas seguras, controles contextuais e HUD
   compacto. A tela inicial usa estrelas e silhueta da nave geradas em CSS porque não
   há arte `public/assets/ui/menu-bg.png`; a fonte Silkscreen é distribuída com OFL.

@@ -207,6 +207,7 @@ canvas {
 #custom-controls .row { margin-bottom: 4px; }
 #custom-controls label { min-width: 90px; }
 #custom-controls input[type=color] { width: 44px; }
+#apply-status { color: var(--ok); font-size: 11px; }
 
 .code {
   background: #0a0e13;
