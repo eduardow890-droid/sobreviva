@@ -10,7 +10,7 @@ import {
   transferInventoryItem, transferKeyItem, useInventoryItem,
 } from '../shared/orion-systems.mjs';
 import {
-  equipHeldItem, fallbackPlayerHandPose, itemArtEntry, itemArtRect, selectHeldItemId,
+  equipHeldItem, itemArtEntry, itemArtRect, playerHandFrame, selectHeldItemId,
 } from '../shared/orion-items.mjs';
 import {
   applyLight, applyNoise, createEnemy, enemiesFromSpawns, updateEnemyAI,
@@ -2142,17 +2142,20 @@ import { OrionInterface } from './orion-interface.mjs';
     if (!transitRoute && !onlineMode) runner?.trigger('onEnterRoom', { room: id });
   }
 
-  function getPlayerHandPose(actor, frameData, animation) {
-    const frameIndex = Math.floor(frameData.sx / FRAME_W);
-    const storedPose = state.playerHands?.animations?.[animation]?.[actor.direction]?.[frameIndex];
-    return storedPose || fallbackPlayerHandPose(animation, actor.direction, frameIndex);
+  function getPlayerHandPose(actor, frameData, animation, meta) {
+    const animationData = meta.animations[`player-${animation}-${actor.direction}`]
+      || meta.animations['player-idle-down'];
+    const absoluteIndex = Math.floor(frameData.sy / FRAME_H) * meta.meta.columns
+      + Math.floor(frameData.sx / FRAME_W);
+    const frameIndex = absoluteIndex - animationData.start;
+    return playerHandFrame(state.playerHands, animation, actor.direction, frameIndex);
   }
 
   function handWorldPosition(actor, hand) {
     const scale = SCALE;
     return {
-      x: actor.x - FRAME_W * scale / 2 + Number(hand.x) * scale,
-      y: actor.y - FRAME_H * scale + 12 * scale + Number(hand.y) * scale,
+      x: actor.x - FRAME_W * scale / 2 + (Number(hand.x) + 0.5) * scale,
+      y: actor.y - FRAME_H * scale + 12 * scale + (Number(hand.y) + 0.5) * scale,
     };
   }
 
@@ -2165,10 +2168,9 @@ import { OrionInterface } from './orion-interface.mjs';
     return frame && typeof frame === 'object' ? frame : null;
   }
 
-  function drawHeldItem(renderContext, actor, frameData, layer) {
+  function drawHeldItem(renderContext, actor, frameData, animation, meta, layer) {
     if (actor.downed || !state.itemArt) return;
-    const animation = actorAnimation(actor);
-    const hand = getPlayerHandPose(actor, frameData, animation);
+    const hand = getPlayerHandPose(actor, frameData, animation, meta);
     if (!hand?.visible || hand.layer !== layer) return;
     const itemId = selectHeldItemId(actor, state.itemDefinitions?.items);
     if (!itemId) return;
@@ -2180,36 +2182,29 @@ import { OrionInterface } from './orion-interface.mjs';
     if (!Number.isFinite(angle)) return;
     const grip = assetFrame.grip || assetFrame.empunhadura || asset.grip || asset.empunhadura
       || { x: 0, y: rect.h / 2 };
-    const sourceLength = Number(assetFrame.length ?? assetFrame.comprimento
-      ?? asset.length ?? asset.comprimento);
-    const itemScale = (sourceLength > 0 ? sourceLength / rect.w : 1) * SCALE;
+    const itemScale = SCALE;
     const width = rect.w * itemScale;
     const height = rect.h * itemScale;
     const gripX = Number(grip.x) * itemScale;
     const gripY = Number(grip.y) * itemScale;
     if (![gripX, gripY, width, height].every(Number.isFinite)) return;
     const position = handWorldPosition(actor, hand.hand);
-    const mirrored = actor.direction === 'left';
-    const renderAngle = actor.direction === 'left' ? -angle
-      : actor.direction === 'down' ? angle + 90
-        : actor.direction === 'up' ? angle - 90 : angle;
     renderContext.save();
     renderContext.translate(position.x, position.y);
-    renderContext.rotate(renderAngle * Math.PI / 180);
-    renderContext.scale(mirrored ? -1 : 1, 1);
-    if (actor.direction === 'up' || actor.direction === 'down') renderContext.scale(0.35, 1);
+    renderContext.scale((hand.flip ? -1 : 1) * hand.sx, 1);
+    renderContext.rotate(angle * Math.PI / 180);
     renderContext.imageSmoothingEnabled = false;
     renderContext.drawImage(
       state.itemArt.held,
       rect.x, rect.y, rect.w, rect.h,
-      mirrored ? gripX - width : -gripX, -gripY, width, height,
+      -gripX, -gripY, width, height,
     );
     renderContext.restore();
   }
 
-  function drawHandDebug(actor, frameData) {
+  function drawHandDebug(actor, frameData, animation, meta) {
     if (params.get('debug') !== '1' || actor.downed) return;
-    const hand = getPlayerHandPose(actor, frameData, actorAnimation(actor));
+    const hand = getPlayerHandPose(actor, frameData, animation, meta);
     if (!hand?.hand) return;
     const position = handWorldPosition(actor, hand.hand);
     ctx.save();
@@ -2235,7 +2230,7 @@ import { OrionInterface } from './orion-interface.mjs';
     }
     const scale = SCALE * (isPlayer ? 1 : actor.scale || 1);
     const w = FRAME_W * scale, h = FRAME_H * scale;
-    if (isPlayer) drawHeldItem(ctx, actor, f, 'back');
+    if (isPlayer) drawHeldItem(ctx, actor, f, animation, meta, 'back');
     ctx.save();
     if (!isPlayer) {
       const style = {
@@ -2268,8 +2263,8 @@ import { OrionInterface } from './orion-interface.mjs';
     }
     ctx.restore();
     if (isPlayer) {
-      drawHeldItem(ctx, actor, f, 'front');
-      drawHandDebug(actor, f);
+      drawHeldItem(ctx, actor, f, animation, meta, 'front');
+      drawHandDebug(actor, f, animation, meta);
     }
     return f;
   }
@@ -2911,7 +2906,9 @@ import { OrionInterface } from './orion-interface.mjs';
       return false;
     }
     state.customPlayerSpriteData = serialized;
-    if (appearance.handData?.animations) state.playerHands = appearance.handData;
+    if (appearance.handData?.animations || appearance.handData?.anims) {
+      state.playerHands = appearance.handData;
+    }
     if (interfaceUi && sheets.playerMeta) interfaceUi.setPortrait(sheets.player, sheets.playerMeta);
     return true;
   }
@@ -3399,7 +3396,7 @@ import { OrionInterface } from './orion-interface.mjs';
       loadOptionalJson(spriteUrl(SPRITE_FILES.playerHands)), loadOptionalItemArt(),
     ]);
     visualConfig = loadedVisualConfig;
-    state.playerHands = playerHands?.animations ? playerHands : null;
+    state.playerHands = playerHands?.animations || playerHands?.anims ? playerHands : null;
     state.itemArt = itemArt;
     lighting.configure(visualConfig.lighting);
     lighting.setQuality('medium', visualConfig.qualityProfiles.medium);

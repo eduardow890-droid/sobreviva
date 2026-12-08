@@ -90,7 +90,11 @@ legacy/apartamento/              # aplicação antiga e seus dados, arquivados
   `{ version, frameWidth, frameHeight, animations }`, com `animations[animacao][direcao][quadro]`
   contendo `hand: { x, y }`, `angle` em graus, `visible` e `layer` (`front`/`back`).
   A âncora usa pixels do quadro 32×40; a coordenada esquerda já considera o espelhamento.
-  Também é incluída no visual aplicado pelo studio para alinhar itens imediatamente.
+  Também é aceita a estrutura do calibrador manual
+  `{ frame, anims[animacao][direcao][quadro] }`, em que cada quadro contém
+  `x`, `y`, `angle`, `flip`, `sx`, `layer` e `visible`. Nela, `angle=0` aponta para
+  a direita e `sx` comprime a largura antes da rotação. Também é incluída no visual
+  aplicado pelo studio para alinhar itens imediatamente.
   Sem o arquivo estático, o jogo usa âncoras de fallback do rig padrão; para spritesheets
   personalizados, aplicar o visual no studio inclui os dados exatos, ou baixar o JSON
   e salvá-lo como `public/assets/sprites/player-hands.json`.

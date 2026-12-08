@@ -3,7 +3,7 @@ import {
   itemAssetUrl, mapDataUrl, spriteUrl,
 } from './src/shared/paths.mjs';
 
-const CACHE = 'sobreviva-orion-v22';
+const CACHE = 'sobreviva-orion-v23';
 const CORE = [
   './index.html',
   './styles/prologo.css',

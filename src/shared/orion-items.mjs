@@ -85,7 +85,38 @@ export function fallbackPlayerHandPose(animation, direction, frame) {
     angle,
     visible: !['pickup', 'push', 'open'].includes(animation),
     layer: direction === 'up' ? 'back' : 'front',
+    flip: direction === 'left',
+    sx: direction === 'up' || direction === 'down' ? 0.35 : 1,
   };
+}
+
+export function playerHandFrame(hands, animation, direction, frame) {
+  const calibrated = hands?.anims?.[animation]?.[direction]?.[frame];
+  if (calibrated && Number.isFinite(Number(calibrated.x)) && Number.isFinite(Number(calibrated.y))) {
+    return {
+      hand: { x: Number(calibrated.x), y: Number(calibrated.y) },
+      angle: Number(calibrated.angle),
+      visible: calibrated.visible !== false,
+      layer: calibrated.layer || 'front',
+      flip: !!calibrated.flip,
+      sx: Number.isFinite(Number(calibrated.sx)) ? Number(calibrated.sx) : 1,
+    };
+  }
+  const exported = hands?.animations?.[animation]?.[direction]?.[frame];
+  if (exported?.hand && Number.isFinite(Number(exported.hand.x))
+    && Number.isFinite(Number(exported.hand.y))) {
+    return {
+      hand: { x: Number(exported.hand.x), y: Number(exported.hand.y) },
+      angle: Number(exported.angle),
+      visible: exported.visible !== false,
+      layer: exported.layer || 'front',
+      flip: exported.flip === undefined ? direction === 'left' : !!exported.flip,
+      sx: Number.isFinite(Number(exported.sx))
+        ? Number(exported.sx)
+        : direction === 'up' || direction === 'down' ? 0.35 : 1,
+    };
+  }
+  return fallbackPlayerHandPose(animation, direction, frame);
 }
 
 export function itemArtEntry(registry, itemId) {

@@ -58,23 +58,18 @@ ZS.drawItemPreview = (context, pose, itemId, zoom, direction) => {
   if (!frame || ![Number(frame.x), Number(frame.y), Number(frame.w ?? frame.width), Number(frame.h ?? frame.height)].every(Number.isFinite)) return false;
   const width = Number(frame.w ?? frame.width);
   const height = Number(frame.h ?? frame.height);
-  const length = Number(frame.length ?? frame.comprimento ?? entry.length ?? entry.comprimento);
-  const imageScale = length > 0 ? length / width : 1;
-  const drawWidth = width * imageScale * zoom;
-  const drawHeight = height * imageScale * zoom;
+  const imageScale = zoom;
+  const drawWidth = width * imageScale;
+  const drawHeight = height * imageScale;
   const grip = frame.grip || frame.empunhadura || entry.grip || entry.empunhadura || { x: 0, y: height / 2 };
   const gripX = Number(grip.x) * imageScale * zoom;
   const gripY = Number(grip.y) * imageScale * zoom;
   if (![gripX, gripY, drawWidth, drawHeight].every(Number.isFinite)) return false;
   const mirrored = direction === 'left';
-  const renderAngle = direction === 'left' ? -pose.wa
-    : direction === 'down' ? pose.wa + 90
-      : direction === 'up' ? pose.wa - 90 : pose.wa;
   context.save();
-  context.translate(pose.hand.x * zoom, pose.hand.y * zoom);
-  context.rotate(renderAngle * Math.PI / 180);
-  context.scale(mirrored ? -1 : 1, 1);
-  if (direction === 'up' || direction === 'down') context.scale(0.35, 1);
+  context.translate((pose.hand.x + 0.5) * zoom, (pose.hand.y + 0.5) * zoom);
+  context.scale((mirrored ? -1 : 1) * (direction === 'up' || direction === 'down' ? 0.35 : 1), 1);
+  context.rotate(pose.wa * Math.PI / 180);
   context.imageSmoothingEnabled = false;
   context.drawImage(
     ZS.ITEM_ART.held,
