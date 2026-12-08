@@ -3,12 +3,14 @@ export const PATHS = Object.freeze({
   data: 'public/data',
   maps: 'public/assets/maps',
   sprites: 'public/assets/sprites',
+  items: 'public/assets/items',
   styles: 'public/styles',
   legacyApartment: 'legacy/apartamento',
   legacyApartmentAssets: 'legacy/apartamento/assets',
   webData: 'data',
   webMaps: 'assets/maps',
   webSprites: 'assets/sprites',
+  webItems: 'assets/items',
   webStyles: 'styles',
 });
 
@@ -45,8 +47,15 @@ export const SPRITE_FILES = Object.freeze({
   zombieMeta: 'zombie.json',
   zombieImage: 'zombie.png',
   zombieAlternate: 'zombie1.png',
+  playerHands: 'player-hands.json',
   objectAtlasMeta: 'orion-objetos.json',
   objectAtlasImage: 'orion-objetos.png',
+});
+
+export const ITEM_ASSET_FILES = Object.freeze({
+  icons: 'itens-icones.png',
+  held: 'itens-empunhados.png',
+  metadata: 'itens.json',
 });
 
 export function dataUrl(file) {
@@ -63,6 +72,10 @@ export function mapImageUrl(filename) {
 
 export function spriteUrl(filename) {
   return `${PATHS.webSprites}/${filename}`;
+}
+
+export function itemAssetUrl(filename) {
+  return `${PATHS.webItems}/${filename}`;
 }
 
 export function styleUrl(filename) {

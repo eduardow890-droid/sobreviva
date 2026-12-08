@@ -1,0 +1,44 @@
+{
+  "id": "corredor-rede-superior",
+  "name": "Corredor superior",
+  "image": "mapa-corredor-rede.svg",
+  "tileSize": 32,
+  "cols": 36,
+  "rows": 15,
+  "width": 1152,
+  "height": 480,
+  "pixelScale": 2,
+  "coordinateSystem": "pixels",
+  "movementMode": "side",
+  "collisions": [
+    { "x": 0, "y": 0, "w": 1152, "h": 328 },
+    { "x": 0, "y": 384, "w": 1152, "h": 96 }
+  ],
+  "lightSources": [
+    { "id": "luz-corredor-1", "x": 132, "y": 346, "radius": 140, "intensity": 0.45, "color": "116,205,202" },
+    { "id": "luz-emergencia", "x": 612, "y": 366, "radius": 120, "intensity": 0.38, "color": "220,54,48", "pulse": true, "pulseHz": 0.8 },
+    { "id": "luz-corredor-2", "x": 1092, "y": 346, "radius": 140, "intensity": 0.45, "color": "116,205,202" }
+  ],
+  "corridorDoors": [
+    { "roomId": "alojamentos", "label": "ALOJAMENTOS", "x": 96 },
+    { "roomId": "convivencia", "label": "CONVIVENCIA", "x": 416 },
+    { "roomId": "observatorio", "label": "OBSERVATORIO", "x": 736 },
+    { "roomId": "ala-medica", "label": "ALA MEDICA", "x": 1056 }
+  ],
+  "spawn": {
+    "entry": { "x": 96, "y": 360 },
+    "doors": {
+      "alojamentos": { "x": 96, "y": 360 },
+      "convivencia": { "x": 416, "y": 360 },
+      "observatorio": { "x": 736, "y": 360 },
+      "ala-medica": { "x": 1056, "y": 360 }
+    },
+    "connectors": {
+      "alojamentos": { "x": 56, "y": 328, "w": 80, "h": 56 },
+      "convivencia": { "x": 376, "y": 328, "w": 80, "h": 56 },
+      "observatorio": { "x": 696, "y": 328, "w": 80, "h": 56 },
+      "ala-medica": { "x": 1016, "y": 328, "w": 80, "h": 56 }
+    }
+  },
+  "objects": []
+}

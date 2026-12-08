@@ -15,6 +15,7 @@
   <button id="btn-reset">↺ Resetar</button>
   <button id="btn-export-png">⬇ Spritesheet PNG</button>
   <button id="btn-export-json">⬇ JSON</button>
+  <button id="btn-export-hands">⬇ player-hands.json</button>
   <button id="btn-use-in-game">Usar este visual no Sobreviva</button>
   <span id="apply-status" role="status" aria-live="polite"></span>
 </header>
@@ -25,6 +26,8 @@
     <div class="canvas-wrap"><canvas id="preview"></canvas></div>
     <div class="row"><label>Animação</label><select id="sel-anim"></select></div>
     <div class="row"><label>Direção</label><select id="sel-dir"><option value="down">Baixo</option><option value="up">Cima</option><option value="left">Esquerda</option><option value="right">Direita</option></select></div>
+    <div class="row"><label>Prévia</label><label class="chk"><input type="checkbox" id="chk-show-item"> Mostrar item</label><select id="sel-preview-item"><option value="taco">Taco</option><option value="faca">Faca</option><option value="barra_ferro">Barra de ferro</option><option value="frigideira">Frigideira</option><option value="ferramenta">Ferramenta</option><option value="lanterna_apagada">Lanterna apagada</option><option value="lanterna_ligada">Lanterna ligada</option></select></div>
+    <p id="item-art-status" class="hint" role="status" aria-live="polite"></p>
     <div class="row"><button id="btn-play" class="on">⏸ Pausar</button><button id="btn-prev">◀</button><span id="frame-info" class="mono">1 / 4</span><button id="btn-next">▶</button></div>
     <div class="row"><label>FPS</label><input type="range" id="rng-fps" min="1" max="30" value="6"><span id="fps-val" class="mono">6</span></div>
     <div class="row"><label>Zoom</label><input type="range" id="rng-zoom" min="1" max="12" value="6"><span id="zoom-val" class="mono">6×</span></div>

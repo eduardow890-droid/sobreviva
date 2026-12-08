@@ -86,6 +86,30 @@ legacy/apartamento/              # aplicação antiga e seus dados, arquivados
   aplica ao jogador deste aparelho e retorna ao menu. A aplicação também é detectada
   quando o studio está em outra aba, com confirmação visível no jogo. Cores de
   pele/cabelo/roupa, tipo físico e mochila são configuráveis no studio.
+- O studio exporta `player-hands.json` junto com o spritesheet. A estrutura é
+  `{ version, frameWidth, frameHeight, animations }`, com `animations[animacao][direcao][quadro]`
+  contendo `hand: { x, y }`, `angle` em graus, `visible` e `layer` (`front`/`back`).
+  A âncora usa pixels do quadro 32×40; a coordenada esquerda já considera o espelhamento.
+  Também é incluída no visual aplicado pelo studio para alinhar itens imediatamente.
+  Sem o arquivo estático, o jogo usa âncoras de fallback do rig padrão; para spritesheets
+  personalizados, aplicar o visual no studio inclui os dados exatos, ou baixar o JSON
+  e salvá-lo como `public/assets/sprites/player-hands.json`.
+- A arte opcional de itens fica em `public/assets/items/`: `itens-icones.png` é uma
+  grade de cinco colunas com células 16×16, `itens-empunhados.png` é o atlas de itens,
+  e `itens.json` descreve cada item em `items` (ou `itens`). Cada entrada pode usar
+  `icone: { x, y, w, h }` e `empunhado: { x, y, w, h, empunhadura, comprimento }`;
+  a lanterna pode conter variantes `apagada` e `ligada`. Também são aceitos os nomes
+  `icon`, `held`, `grip` e `length`. Sem corte de ícone explícito,
+  a ordem é lanterna, cartões 1/2, fusível, ferramenta, taco, faca, barra, frigideira,
+  punho. As imagens e o JSON são opcionais no carregamento e cache offline.
+- No jogo, arma equipada tem prioridade sobre ferramenta e lanterna; a ferramenta só
+  pode ser equipada sem arma. A lanterna ligada/desligada escolhe seu sprite visual,
+  mas sua fonte de luz continua centrada no jogador. Equipamento continua salvo com a
+  partida; dano e alcance permanecem os valores existentes em `public/data/items.json`.
+  O item acompanha a orientação local do personagem (rotação de 90° para cima/baixo,
+  espelhamento à esquerda e compressão de perspectiva em cima/baixo). Ícones do
+  inventário usam nearest-neighbor em escala inteira e mostram nome em hover ou ao
+  segurar o toque.
 - Os infectados mantêm seus tipos e comportamentos existentes, mas recebem paletas
   visuais próprias por tipo e pequenas variações estáveis por `variantSeed`; presets
   para comum, rastejante, mutante e adormecido também estão disponíveis no studio.
@@ -94,6 +118,16 @@ legacy/apartamento/              # aplicação antiga e seus dados, arquivados
   há arte `public/assets/ui/menu-bg.png`; a fonte Silkscreen é distribuída com OFL.
 - A interferência visual usa o alerta local disponível. O snapshot online atual não
   fornece alerta de infectados, portanto esse efeito não representa ameaça online.
+- No modo solo, três corredores laterais cobrem os setores superior, central e inferior;
+  as portas visíveis seguem as conexões existentes em `nave.json` e mantêm seus
+  requisitos de história. Entradas e saídas agora exigem interação contextual ao lado
+  da porta; o mapa de destinos não abre automaticamente. As portas usam a alcançabilidade
+  pela rede de rotas, evitando bloquear salas só por não haver uma ligação direta com a
+  sala de origem. Nos corredores laterais, os limites de movimento não são usados como
+  paredes para o raycast; emissores espaçados criam focos de luz sem faixa horizontal.
+  Também há infectados persistentes.
+  Os mapas das salas permanecem intactos; o co-op ainda usa a transição direta até a
+  navegação por corredor ser integrada à simulação do servidor.
 - O service worker foi atualizado para cachear a camada visual, o catálogo, a fonte e
   os módulos de cliente relacionados.
 

@@ -10,6 +10,9 @@ import {
   transferInventoryItem, transferKeyItem, useInventoryItem,
 } from '../shared/orion-systems.mjs';
 import {
+  equipHeldItem, fallbackPlayerHandPose, itemArtEntry, itemArtRect, selectHeldItemId,
+} from '../shared/orion-items.mjs';
+import {
   applyLight, applyNoise, createEnemy, enemiesFromSpawns, updateEnemyAI,
 } from '../shared/enemy-ai.js';
 import { resolveWeaponAttack } from '../shared/orion-combat.mjs';
@@ -22,7 +25,7 @@ import {
   updateFlashlight,
 } from '../shared/orion-flashlight.mjs';
 import {
-  connectedDestinations, evaluateRouteRequirements,
+  connectedDestinations, evaluateRouteRequirements, reachableRooms,
 } from '../shared/orion-navigation.mjs';
 import {
   createSaveSnapshot, migrateSave, restoreRoomWorld, snapshotRoomWorld,
@@ -37,7 +40,8 @@ import {
   nextParticleRandom, resetParticlePool, updateCameraView, updateParticlePool,
 } from '../shared/orion-visuals.mjs';
 import {
-  DATA_FILES, SPRITE_FILES, dataUrl, mapDataUrl, mapImageUrl, spriteUrl,
+  DATA_FILES, ITEM_ASSET_FILES, SPRITE_FILES, dataUrl, itemAssetUrl, mapDataUrl,
+  mapImageUrl, spriteUrl,
 } from '../shared/paths.mjs';
 import { EventRunner } from '../shared/event-runner.mjs';
 import { LightingSystem } from './lighting.mjs';
@@ -83,9 +87,12 @@ import { OrionInterface } from './orion-interface.mjs';
   const lobbyPanel = document.querySelector('#coop-lobby-panel');
   const optionsPanel = document.querySelector('#options-panel');
   const titleScreen = document.querySelector('#title-screen');
+  const itemTooltip = document.querySelector('#item-tooltip');
   const objectivePanel = document.querySelector('#objective');
   const transitionFade = document.querySelector('#transition-fade');
   const progress = document.querySelector('#interaction-progress');
+  let itemTooltipTimer = 0;
+  let itemTooltipHideTimer = 0;
   const params = new URLSearchParams(location.search);
   const onlineEnabled = document.documentElement.dataset.onlineEnabled !== 'false';
   const onlineMode = params.has('online') && onlineEnabled;
@@ -114,7 +121,7 @@ import { OrionInterface } from './orion-interface.mjs';
     pendingCodeDoor: null, pendingCodeActor: null, uiLocked: false,
     flashlightInstability: 0,
     navigation: null, world: { rooms: {}, dropCounter: 0 }, saveCandidate: null,
-    gameActive: false, gameOver: false, connectorArmed: false, autosaveElapsed: 0,
+    gameActive: false, gameOver: false, connectorArmed: false, nearbyConnector: null, autosaveElapsed: 0,
     transit: null, transitionTimer: null,
     onlinePartner: null, onlineDestinations: [], networkInputTime: 0, pendingTravel: null,
     pendingDoorCode: '',
@@ -129,7 +136,7 @@ import { OrionInterface } from './orion-interface.mjs';
       volume: 0.55, captions: true, reducedEffects: false, interfaceSize: 'medium',
       controlSide: 'right', cleanHud: false, quality: 'medium',
     },
-    customPlayerSpriteData: '',
+    customPlayerSpriteData: '', playerHands: null, itemArt: null,
     debugCameraShake: true, debugCameraSmoothing: true, debugLighting: true,
   };
 
@@ -137,6 +144,21 @@ import { OrionInterface } from './orion-interface.mjs';
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const loadJson = (src) => fetch(src).then(r => { if (!r.ok) throw new Error(`Falha ao carregar ${src}`); return r.json(); });
   const loadImage = (src) => new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = () => reject(new Error(`Falha ao carregar ${src}`)); i.src = src; });
+  const loadOptionalJson = async src => {
+    const response = await fetch(src);
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`Falha ao carregar ${src}`);
+    return response.json();
+  };
+  const loadOptionalItemArt = async () => {
+    const metadata = await loadOptionalJson(itemAssetUrl(ITEM_ASSET_FILES.metadata));
+    if (!metadata) return null;
+    const [icons, held] = await Promise.all([
+      loadImage(itemAssetUrl(ITEM_ASSET_FILES.icons)),
+      loadImage(itemAssetUrl(ITEM_ASSET_FILES.held)),
+    ]);
+    return { metadata, icons, held };
+  };
 
   function applyMenuCopy(messages) {
     const copy = messages.menu || {};
@@ -458,11 +480,21 @@ import { OrionInterface } from './orion-interface.mjs';
       return false;
     }
     actor.inventory = next.inventory;
+    syncEquipmentAfterInventoryChange(actor);
     state.map.objects.push(next.object);
     dialog.textContent = next.message;
     notifyNoise({ ...next.noise, position: { x: next.noise.x, y: next.noise.y }, room: state.room });
     renderInventory();
     return true;
+  }
+
+  function syncEquipmentAfterInventoryChange(actor) {
+    if (actor.equippedWeapon !== 'punho' && !actor.inventory.includes(actor.equippedWeapon)) {
+      actor.equippedWeapon = 'punho';
+    }
+    if (actor.equippedTool && !actor.keyItems.includes(actor.equippedTool)) {
+      actor.equippedTool = null;
+    }
   }
 
   function sectorName() {
@@ -539,12 +571,13 @@ import { OrionInterface } from './orion-interface.mjs';
 
   function applySectorLighting() {
     const current = currentPowerState();
-    const settings = {
+    let settings = {
       off: { state: 'off', level: 0.02, pulse: false },
       emergencia: { state: 'emergency', level: 0.3, pulse: true, pulseHz: 0.5 },
       auxiliar: { state: 'on', level: 0.55, pulse: false },
       principal: { state: 'on', level: 1, pulse: false },
     }[current];
+    if (settings && state.transit) settings = { ...settings, level: Math.min(settings.level, 0.34) };
     if (settings) lighting.set(settings);
   }
 
@@ -597,7 +630,7 @@ import { OrionInterface } from './orion-interface.mjs';
   }
 
   function captureCurrentRoom() {
-    if (!state.map || !state.room || state.transit) return;
+    if (!state.map || !state.room) return;
     state.world.rooms[state.room] = snapshotRoomWorld(state.map, state.zombies, state.world.dropCounter);
   }
 
@@ -687,9 +720,7 @@ import { OrionInterface } from './orion-interface.mjs';
             gameOver: state.gameOver,
             transitioning: state.transitioning,
             connector: state.transit
-              ? {
-                x: state.transit.entry.x - 48, y: state.transit.entry.y - 32, w: 96, h: 64,
-              }
+              ? state.transit.connector
               : state.navigation?.rooms[state.room]?.connector || null,
           },
           controls: {
@@ -852,16 +883,23 @@ import { OrionInterface } from './orion-interface.mjs';
     const list = document.querySelector('#ship-destinations');
     const roomLabel = document.querySelector('#ship-map-room');
     list.replaceChildren();
+    const corridorDestinations = state.transit
+      ? connectedDestinations(state.navigation, state.transit.sourceRoom, routeContext())
+      : [];
+    if (state.transit) {
+      corridorDestinations.push({
+        id: state.transit.sourceRoom,
+        name: state.navigation.rooms[state.transit.sourceRoom]?.name || state.transit.sourceRoom,
+        connectionId: state.transit.connectionId,
+        allowed: true,
+        message: 'Voltar pela porta de entrada',
+      });
+    }
     const entries = onlineMode
       ? state.onlineDestinations
       : state.transit
-      ? [{
-        id: state.transit.destination,
-        name: state.navigation.rooms[state.transit.destination]?.name || state.transit.destination,
-        connectionId: state.transit.connectionId,
-        ...evaluateRouteRequirements(state.transit.requirements, routeContext()),
-      }]
-      : connectedDestinations(state.navigation, state.room, routeContext());
+        ? corridorDestinations
+        : connectedDestinations(state.navigation, state.room, routeContext());
     roomLabel.textContent = state.transit
       ? `Corredor — destino: ${state.navigation.rooms[state.transit.destination]?.name || state.transit.destination}`
       : state.navigation.rooms[state.room]?.name || state.room;
@@ -895,14 +933,21 @@ import { OrionInterface } from './orion-interface.mjs';
   }
 
   async function corridorMapFor(connectionId) {
-    const url = mapDataUrl(`corredor-${connectionId}`);
+    const connection = state.navigation.connections.find(item => item.id === connectionId);
+    if (!connection) return null;
+    const corridorGroup = state.navigation.rooms[state.room]?.corridor;
+    if (!corridorGroup || !state.navigation.corridors[corridorGroup]) {
+      throw new Error(`Conexao ${connectionId} referencia um corredor inexistente.`);
+    }
+    const id = `corredor-rede-${corridorGroup}`;
+    const url = mapDataUrl(id);
     const response = await fetch(url, { method: 'HEAD', cache: 'no-store' });
     if (response.ok) return url;
     if (response.status === 404) return null;
-    throw new Error(`Nao foi possivel verificar o corredor ${connectionId}: HTTP ${response.status}`);
+    throw new Error(`Nao foi possivel verificar o corredor ${id}: HTTP ${response.status}`);
   }
 
-  async function travelTo(destination, connectionId) {
+  async function travelTo(destination, connectionId, { corridorDoor = false } = {}) {
     if (onlineMode) {
       if (!state.onlineDestinations.some(route => route.id === destination && route.allowed)) {
         dialog.textContent = 'Destino indisponível nesta conexão.';
@@ -913,15 +958,43 @@ import { OrionInterface } from './orion-interface.mjs';
       return;
     }
     const connection = state.navigation.connections.find(item => item.id === connectionId);
-    const access = evaluateRouteRequirements(connection?.requirements, routeContext());
+    const returningToSource = !!state.transit && destination === state.transit.sourceRoom;
+    const access = returningToSource
+      ? { allowed: true, message: '' }
+      : state.transit && corridorDoor
+        ? reachableRooms(state.navigation, state.transit.sourceRoom, routeContext()).has(destination)
+          ? { allowed: true, message: '' }
+          : {
+            allowed: false,
+            message: connectedDestinations(
+              state.navigation, state.transit.sourceRoom, routeContext(),
+            ).find(route => route.id === destination)?.message
+              || 'Acesso bloqueado pela progressão da história.',
+          }
+        : evaluateRouteRequirements(connection?.requirements, routeContext());
     if (!access.allowed) {
       dialog.textContent = destination === 'ponte'
         ? 'Acesso negado: energia principal offline'
         : access.message;
       return;
     }
-    if (destination === 'ponte') {
+    if (destination === 'ponte' && !returningToSource
+      && !hasRequiredPower(powerState(state.power, 'navegacao'), 'principal')) {
       dialog.textContent = 'Acesso negado: energia principal offline';
+      return;
+    }
+    if (state.transit && !corridorDoor) {
+      const connector = state.map.spawn?.connectors?.[destination];
+      if (!connector) {
+        dialog.textContent = 'Esta porta nao esta disponivel neste corredor.';
+        return;
+      }
+      state.transit.destination = destination;
+      state.transit.connectionId = connectionId;
+      state.transit.requirements = connection?.requirements || {};
+      state.transit.connector = connector;
+      shipMapPanel.hidden = true;
+      syncUiLock();
       return;
     }
     shipMapPanel.hidden = true;
@@ -932,6 +1005,7 @@ import { OrionInterface } from './orion-interface.mjs';
     state.transitionTimer = setTimeout(async () => {
       try {
         if (state.transit) {
+          captureCurrentRoom();
           state.transit = null;
           await loadRoom(destination, { spawnPoint: 'entry' });
         } else {
@@ -939,7 +1013,12 @@ import { OrionInterface } from './orion-interface.mjs';
           if (corridorUrl) {
             await loadRoom(`corredor-${connectionId}`, {
               mapUrl: corridorUrl,
-              transitRoute: { connectionId, destination, requirements: connection?.requirements || {} },
+              transitRoute: {
+                connectionId,
+                destination,
+                sourceRoom: state.room,
+                requirements: connection?.requirements || {},
+              },
             });
           } else {
             await loadRoom(destination, { spawnPoint: 'entry' });
@@ -957,27 +1036,102 @@ import { OrionInterface } from './orion-interface.mjs';
     }, 300);
   }
 
-  function updateConnector() {
-    if (!state.map || state.transitioning || state.gameOver || !shipMapPanel.hidden || onlineMode) return;
-    const roomConfig = state.transit
-      ? (() => {
-        const point = state.map.spawn?.entry || state.map.spawn?.player
-          || { x: state.map.width / 2, y: state.map.height / 2 };
-        return { connector: { x: point.x - 48, y: point.y - 32, w: 96, h: 64 } };
-      })()
-      : state.navigation.rooms[state.room];
-    if (!roomConfig?.connector) return;
-    const actors = [state.player, state.player2].filter(Boolean);
-    const inside = actor => actor.x >= roomConfig.connector.x - actor.radius
-      && actor.x <= roomConfig.connector.x + roomConfig.connector.w + actor.radius
-      && actor.y >= roomConfig.connector.y - actor.radius
-      && actor.y <= roomConfig.connector.y + roomConfig.connector.h + actor.radius;
-    const activeActors = actors.filter(actor => !actor.downed);
-    if (!state.connectorArmed) {
-      if (activeActors.every(actor => !inside(actor))) state.connectorArmed = true;
+  async function enterCorridor() {
+    const sourceRoom = state.room;
+    const route = connectedDestinations(state.navigation, sourceRoom, routeContext())[0];
+    if (!route) {
+      dialog.textContent = 'Não há um corredor conectado a esta sala.';
       return;
     }
-    if (activeActors.some(inside)) openShipMap();
+    try {
+      const corridorUrl = await corridorMapFor(route.connectionId);
+      if (!corridorUrl) {
+        dialog.textContent = 'O mapa do corredor não está disponível.';
+        return;
+      }
+      state.transitioning = true;
+      transitionFade.classList.add('active');
+      persistGame();
+      state.transitionTimer = setTimeout(async () => {
+        try {
+          await loadRoom(`corredor-${route.connectionId}`, {
+            mapUrl: corridorUrl,
+            transitRoute: {
+              connectionId: route.connectionId,
+              destination: sourceRoom,
+              sourceRoom,
+              requirements: {},
+            },
+          });
+          state.transitioning = false;
+          transitionFade.classList.remove('active');
+          persistGame();
+        } catch (error) {
+          state.transitioning = false;
+          transitionFade.classList.remove('active');
+          console.error('Falha ao carregar o corredor.', error);
+          dialog.textContent = `Falha ao carregar o corredor: ${error.message}`;
+        }
+      }, 300);
+    } catch (error) {
+      console.error('Falha ao verificar o corredor.', error);
+      dialog.textContent = `Falha ao verificar o corredor: ${error.message}`;
+    }
+  }
+
+  function getConnectorInteraction(player) {
+    if (!player || player.downed || onlineMode || state.transitioning || state.gameOver
+      || !shipMapPanel.hidden || !state.connectorArmed) return null;
+    const inside = connector => connector
+      && player.x >= connector.x - player.radius
+      && player.x <= connector.x + connector.w + player.radius
+      && player.y >= connector.y - player.radius
+      && player.y <= connector.y + connector.h + player.radius;
+    if (!state.transit) {
+      const connector = state.navigation.rooms[state.room]?.connector;
+      return inside(connector)
+        ? { kind: 'roomEntrance', allowed: true, label: 'Entrar no corredor' }
+        : null;
+    }
+
+    const routes = connectedDestinations(state.navigation, state.transit.sourceRoom, routeContext());
+    const reachable = reachableRooms(state.navigation, state.transit.sourceRoom, routeContext());
+    const doors = (state.map.corridorDoors || []).map(door => {
+      const connector = state.map.spawn?.connectors?.[door.roomId];
+      if (!inside(connector)) return null;
+      const returning = door.roomId === state.transit.sourceRoom;
+      const route = routes.find(entry => entry.id === door.roomId);
+      return {
+        kind: 'corridorDoor',
+        destination: door.roomId,
+        connectionId: returning ? state.transit.connectionId : route?.connectionId || state.transit.connectionId,
+        allowed: returning || reachable.has(door.roomId),
+        returning,
+        label: state.navigation.rooms[door.roomId]?.name || door.label || door.roomId,
+        message: route?.message || 'Acesso bloqueado pela progressão da história.',
+        distance: distanceToRect(player.x, player.y, connector),
+      };
+    }).filter(Boolean).sort((a, b) => a.distance - b.distance);
+    return doors[0] || null;
+  }
+
+  function updateConnector() {
+    state.nearbyConnector = null;
+    if (!state.map || state.transitioning || state.gameOver || !shipMapPanel.hidden || onlineMode) return;
+    const roomConfig = state.transit
+      ? { connector: state.map.spawn?.connectors?.[state.transit.sourceRoom] }
+      : state.navigation.rooms[state.room];
+    if (!roomConfig?.connector) return;
+    if (!state.connectorArmed) {
+      const player = state.player;
+      const inside = player && player.x >= roomConfig.connector.x - player.radius
+        && player.x <= roomConfig.connector.x + roomConfig.connector.w + player.radius
+        && player.y >= roomConfig.connector.y - player.radius
+        && player.y <= roomConfig.connector.y + roomConfig.connector.h + player.radius;
+      if (!inside) state.connectorArmed = true;
+      return;
+    }
+    state.nearbyConnector = getConnectorInteraction(state.player);
   }
 
   function restorePlayer(saved, id, fallback) {
@@ -991,6 +1145,8 @@ import { OrionInterface } from './orion-interface.mjs';
       inventory: Array.from({ length: 4 }, (_, index) => saved.inventory?.[index] ?? null),
       keyItems: Array.isArray(saved.keyItems) ? [...saved.keyItems] : [],
       equippedWeapon: saved.equippedWeapon || 'punho',
+      equippedTool: saved.equippedTool === 'ferramenta' && saved.keyItems?.includes('ferramenta')
+        && (!saved.equippedWeapon || saved.equippedWeapon === 'punho') ? 'ferramenta' : null,
       flashlight: saved.flashlight || actor.flashlight,
       bleedRemaining: saved.bleedRemaining ?? (saved.downed ? state.enemyDefinition?.survival?.bleedSeconds || 30 : 0),
       bleedExpired: !!saved.bleedExpired,
@@ -1171,6 +1327,17 @@ import { OrionInterface } from './orion-interface.mjs';
   }
 
   function interact(player) {
+    const connectorAction = player === state.player ? getConnectorInteraction(player) : null;
+    if (connectorAction) {
+      if (!connectorAction.allowed) {
+        dialog.textContent = connectorAction.message || 'Esta porta continua bloqueada.';
+      } else if (connectorAction.kind === 'roomEntrance') {
+        enterCorridor();
+      } else {
+        travelTo(connectorAction.destination, connectorAction.connectionId, { corridorDoor: true });
+      }
+      return;
+    }
     const object = nearestInteractive(player);
     if (!object) return;
     runner?.interact({ object: object.id, room: state.room });
@@ -1523,6 +1690,68 @@ import { OrionInterface } from './orion-interface.mjs';
     }
   }
 
+  function bindItemTooltip(element) {
+    const show = () => {
+      const label = element.dataset.tooltip;
+      if (!label || !itemTooltip) return;
+      itemTooltip.textContent = label;
+      itemTooltip.hidden = false;
+      const bounds = element.getBoundingClientRect();
+      itemTooltip.style.left = `${clamp(bounds.left + bounds.width / 2, 12, window.innerWidth - 12)}px`;
+      itemTooltip.style.top = `${Math.max(12, bounds.top - 8)}px`;
+    };
+    const hide = () => {
+      clearTimeout(itemTooltipTimer);
+      clearTimeout(itemTooltipHideTimer);
+      if (itemTooltip) itemTooltip.hidden = true;
+    };
+    element.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse') show();
+    });
+    element.addEventListener('pointerleave', hide);
+    element.addEventListener('pointerdown', event => {
+      if (event.pointerType !== 'touch') return;
+      clearTimeout(itemTooltipTimer);
+      itemTooltipTimer = setTimeout(show, 500);
+    });
+    element.addEventListener('pointerup', () => {
+      clearTimeout(itemTooltipTimer);
+      if (itemTooltip && !itemTooltip.hidden) {
+        itemTooltipHideTimer = setTimeout(hide, 1300);
+      }
+    });
+    element.addEventListener('pointercancel', hide);
+    element.addEventListener('blur', hide);
+  }
+
+  function createItemIcon(itemId, scale = 2) {
+    const icon = document.createElement('canvas');
+    icon.width = 16 * scale;
+    icon.height = 16 * scale;
+    icon.className = 'item-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    const iconContext = icon.getContext('2d');
+    iconContext.imageSmoothingEnabled = false;
+    const rect = itemArtRect(state.itemArt?.metadata, itemId, 'icon');
+    if (state.itemArt?.icons && rect) {
+      iconContext.drawImage(
+        state.itemArt.icons,
+        rect.x, rect.y, rect.w, rect.h,
+        0, 0, icon.width, icon.height,
+      );
+    } else {
+      const itemName = state.itemDefinitions?.items?.[itemId]?.name || itemId;
+      iconContext.fillStyle = '#283941';
+      iconContext.fillRect(scale, scale, 14 * scale, 14 * scale);
+      iconContext.fillStyle = '#c9a24a';
+      iconContext.font = `bold ${10 * scale}px monospace`;
+      iconContext.textAlign = 'center';
+      iconContext.textBaseline = 'middle';
+      iconContext.fillText(itemName.slice(0, 1).toUpperCase(), 8 * scale, 8 * scale);
+    }
+    return icon;
+  }
+
   function renderInventory() {
     if (!inventoryContent) return;
     inventoryContent.replaceChildren();
@@ -1538,13 +1767,25 @@ import { OrionInterface } from './orion-interface.mjs';
         const row = document.createElement('div');
         row.className = 'inventory-row';
         const name = document.createElement('span');
-        name.textContent = `${slot + 1}. ${itemId ? state.itemDefinitions.items[itemId]?.name || itemId : 'Vazio'}`;
+        const label = itemId ? state.itemDefinitions.items[itemId]?.name || itemId : 'Vazio';
+        name.className = 'inventory-item-name';
+        name.textContent = `${slot + 1}. ${label}`;
+        if (itemId) {
+          const icon = createItemIcon(itemId);
+          bindItemTooltip(icon);
+          icon.dataset.tooltip = label;
+          icon.title = label;
+          row.append(icon);
+        }
         row.append(name);
         if (itemId) {
           const actions = document.createElement('span');
           actions.className = 'inventory-actions';
           const definition = state.itemDefinitions.items[itemId];
-          const availableActions = [['use', itemId === actor.equippedWeapon ? 'Equipado' : 'Usar']];
+          const isEquippedWeapon = itemId === actor.equippedWeapon;
+          const availableActions = definition?.weapon && !onlineMode
+            ? [[isEquippedWeapon ? 'unequip' : 'equip', isEquippedWeapon ? 'Guardar' : 'Equipar']]
+            : [['use', isEquippedWeapon ? 'Equipado' : 'Usar']];
           if (definition.category === 'common' && definition.throwable) availableActions.push(['throw', 'Arremessar']);
           availableActions.push(['drop', 'Largar'], ['transfer', 'Entregar']);
           for (const [action, label] of availableActions) {
@@ -1556,17 +1797,50 @@ import { OrionInterface } from './orion-interface.mjs';
             button.dataset.player = String(playerIndex);
             button.dataset.slot = String(slot);
             if (action === 'use' && itemId === actor.equippedWeapon) button.disabled = true;
+            button.setAttribute('aria-label', `${label}: ${action === 'equip' ? 'Equipar' : action === 'unequip' ? 'Guardar' : action}`);
             actions.append(button);
           }
           row.append(actions);
         }
         section.append(row);
       });
-      const keys = document.createElement('p');
-      keys.className = 'key-items';
-      const keyNames = actor.keyItems.map(id => state.itemDefinitions.items[id]?.name || id);
-      keys.textContent = `Itens-chave: ${keyNames.length ? keyNames.join(', ') : 'nenhum'}`;
-      section.append(keys);
+      const keyHeading = document.createElement('p');
+      keyHeading.className = 'key-items';
+      keyHeading.textContent = 'Itens-chave';
+      section.append(keyHeading);
+      const keyList = document.createElement('div');
+      keyList.className = 'key-item-list';
+      if (!actor.keyItems.length) {
+        const empty = document.createElement('p');
+        empty.className = 'key-items';
+        empty.textContent = 'Nenhum';
+        keyList.append(empty);
+      }
+      actor.keyItems.forEach(itemId => {
+        const row = document.createElement('div');
+        row.className = 'key-item-row';
+        const label = state.itemDefinitions.items[itemId]?.name || itemId;
+        const icon = createItemIcon(itemId);
+        bindItemTooltip(icon);
+        icon.dataset.tooltip = label;
+        icon.title = label;
+        const name = document.createElement('span');
+        name.textContent = label;
+        row.append(icon, name);
+        if (itemId === 'ferramenta' && !onlineMode) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.dataset.action = actor.equippedTool === itemId ? 'unequip-tool' : 'equip-tool';
+          button.dataset.player = String(playerIndex);
+          button.dataset.item = itemId;
+          button.textContent = actor.equippedTool === itemId ? 'Guardar' : 'Equipar';
+          button.disabled = actor.equippedTool !== itemId
+            && actor.equippedWeapon && actor.equippedWeapon !== 'punho';
+          row.append(button);
+        }
+        keyList.append(row);
+      });
+      section.append(keyList);
       if (hasLocalPartner && actor.keyItems.length) {
         actor.keyItems.forEach(itemId => {
           const button = document.createElement('button');
@@ -1618,6 +1892,30 @@ import { OrionInterface } from './orion-interface.mjs';
         actor.inventory = result.inventory;
         actor.flashlight = result.actor.flashlight;
         actor.equippedWeapon = result.actor.equippedWeapon || actor.equippedWeapon;
+        if (result.actor.equippedTool !== undefined) actor.equippedTool = result.actor.equippedTool;
+        syncEquipmentAfterInventoryChange(actor);
+        dialog.textContent = result.message;
+      }
+    } else if (action === 'equip' || action === 'unequip') {
+      const result = equipHeldItem(
+        actor,
+        action === 'equip' ? actor.inventory[Number(button.dataset.slot)] : 'punho',
+        state.itemDefinitions.items,
+      );
+      if (!result.ok) dialog.textContent = result.message;
+      else {
+        Object.assign(actor, result.actor);
+        dialog.textContent = result.message;
+      }
+    } else if (action === 'equip-tool' || action === 'unequip-tool') {
+      const result = equipHeldItem(
+        actor,
+        action === 'equip-tool' ? button.dataset.item : 'punho',
+        state.itemDefinitions.items,
+      );
+      if (!result.ok) dialog.textContent = result.message;
+      else {
+        Object.assign(actor, result.actor);
         dialog.textContent = result.message;
       }
     } else if (action === 'throw') {
@@ -1626,6 +1924,7 @@ import { OrionInterface } from './orion-interface.mjs';
       const result = removeInventoryItem(actor.inventory, Number(button.dataset.slot));
       if (!result.ok) return;
       actor.inventory = result.inventory;
+      syncEquipmentAfterInventoryChange(actor);
       state.world.dropCounter += 1;
       state.map.objects.push({
         id: `drop-${state.room}-${state.world.dropCounter}`, x: actor.x - 8, y: actor.y - 8,
@@ -1638,13 +1937,25 @@ import { OrionInterface } from './orion-interface.mjs';
       if (!partner) return;
       const result = transferInventoryItem(actor.inventory, partner.inventory, Number(button.dataset.slot));
       if (!result.ok) dialog.textContent = result.message;
-      else { actor.inventory = result.from; partner.inventory = result.to; dialog.textContent = result.message; }
+      else {
+        actor.inventory = result.from;
+        partner.inventory = result.to;
+        syncEquipmentAfterInventoryChange(actor);
+        syncEquipmentAfterInventoryChange(partner);
+        dialog.textContent = result.message;
+      }
     } else if (action === 'transfer-key') {
       const partner = actor === state.player ? (onlineMode ? null : state.player2) : state.player;
       if (!partner) return;
       const result = transferKeyItem(actor.keyItems, partner.keyItems, button.dataset.item);
       if (!result.ok) dialog.textContent = result.message;
-      else { actor.keyItems = result.from; partner.keyItems = result.to; dialog.textContent = result.message; }
+      else {
+        actor.keyItems = result.from;
+        partner.keyItems = result.to;
+        syncEquipmentAfterInventoryChange(actor);
+        syncEquipmentAfterInventoryChange(partner);
+        dialog.textContent = result.message;
+      }
     }
     renderInventory();
   }
@@ -1706,7 +2017,7 @@ import { OrionInterface } from './orion-interface.mjs';
     return {
       id, x, y, radius: PLAYER_COLLISION_RADIUS, direction: 'down', health: 100, maxHealth: 100,
       flashlight: createFlashlightState({ seed, radius: lantern.radius, flicker: lantern.flicker }),
-      equippedWeapon: 'punho', hidden: false, hidingObjectId: null,
+      equippedWeapon: 'punho', equippedTool: null, hidden: false, hidingObjectId: null,
       downed: false, bleedRemaining: 0, bleedExpired: false, reviveProgress: 0,
       inventory: [null, null, null, null], keyItems: [], flashlightLatch: false,
       moving: false, running: false, crouch: false, attack: 0,
@@ -1769,13 +2080,20 @@ import { OrionInterface } from './orion-interface.mjs';
     }
     const source = mapUrl || mapDataUrl(id);
     const baseMap = await loadJson(source);
-    const roomId = transitRoute ? `corredor-${transitRoute.connectionId}` : id;
+    const roomId = transitRoute
+      ? baseMap.id || `corredor-${transitRoute.connectionId}`
+      : id;
     state.transit = transitRoute ? {
       ...transitRoute,
-      sourceRoom: state.room,
-      entry: baseMap.spawn?.entry || baseMap.spawn?.player || { x: baseMap.width / 2, y: baseMap.height / 2 },
+      sourceRoom: transitRoute.sourceRoom || state.room,
+      entry: baseMap.spawn?.doors?.[transitRoute.sourceRoom || state.room]
+        || baseMap.spawn?.[transitRoute.entrySide] || baseMap.spawn?.entry
+        || baseMap.spawn?.player || { x: baseMap.width / 2, y: baseMap.height / 2 },
+      connector: baseMap.spawn?.connectors?.[transitRoute.destination]
+        || baseMap.spawn?.connectors?.[transitRoute.exitSide]
+        || { x: baseMap.width - 128, y: baseMap.height / 2 - 32, w: 112, h: 64 },
     } : null;
-    const savedRoom = transitRoute ? null : state.world.rooms[id];
+    const savedRoom = state.world.rooms[roomId];
     const map = restoreRoomWorld(baseMap, savedRoom);
     for (const object of map.objects || []) {
       if (object.interaction !== 'door' && object.type !== 'door') continue;
@@ -1805,11 +2123,16 @@ import { OrionInterface } from './orion-interface.mjs';
       state.player2 ||= createPlayer('player2', spawn2.x, spawn2.y);
       if (!preservePositions) state.player2 = relocateActor(state.player2, spawn2.x, spawn2.y);
     }
+    if (transitRoute) {
+      const direction = state.transit.connector.x >= state.transit.entry.x ? 'right' : 'left';
+      state.player.direction = direction;
+      if (state.player2) state.player2.direction = direction;
+    }
     updateCamera(0, true);
     state.zombies = onlineMode ? []
       : savedRoom
       ? JSON.parse(JSON.stringify(savedRoom.zombies || []))
-      : enemiesFromSpawns(id, state.spawnDefinition, state.enemyDefinition, localTwo ? 2 : 1);
+    : enemiesFromSpawns(roomId, state.spawnDefinition, state.enemyDefinition, localTwo ? 2 : 1);
     if (savedRoom) state.world.dropCounter = Math.max(state.world.dropCounter, Number(savedRoom.dropCounter) || 0);
     state.connectorArmed = false;
     if (!transitRoute) recordObjectiveRoom(state.objectiveProgress, id);
@@ -1817,6 +2140,82 @@ import { OrionInterface } from './orion-interface.mjs';
     // A primeira sala é carregada antes do EventRunner existir.
     // Nas transições seguintes, o evento de entrada é disparado normalmente.
     if (!transitRoute && !onlineMode) runner?.trigger('onEnterRoom', { room: id });
+  }
+
+  function getPlayerHandPose(actor, frameData, animation) {
+    const frameIndex = Math.floor(frameData.sx / FRAME_W);
+    const storedPose = state.playerHands?.animations?.[animation]?.[actor.direction]?.[frameIndex];
+    return storedPose || fallbackPlayerHandPose(animation, actor.direction, frameIndex);
+  }
+
+  function handWorldPosition(actor, hand) {
+    const scale = SCALE;
+    return {
+      x: actor.x - FRAME_W * scale / 2 + Number(hand.x) * scale,
+      y: actor.y - FRAME_H * scale + 12 * scale + Number(hand.y) * scale,
+    };
+  }
+
+  function heldAssetFrame(asset, itemId) {
+    let frame = asset.held ?? asset.empunhado ?? asset.sprite ?? asset.frame ?? asset.position ?? asset;
+    if (!Number.isFinite(Number(frame?.x))) {
+      const variant = itemId === 'lanterna_ligada' ? 'ligada' : 'apagada';
+      frame = frame?.[variant] || frame?.ligada || frame?.apagada;
+    }
+    return frame && typeof frame === 'object' ? frame : null;
+  }
+
+  function drawHeldItem(renderContext, actor, frameData, layer) {
+    if (actor.downed || !state.itemArt) return;
+    const animation = actorAnimation(actor);
+    const hand = getPlayerHandPose(actor, frameData, animation);
+    if (!hand?.visible || hand.layer !== layer) return;
+    const itemId = selectHeldItemId(actor, state.itemDefinitions?.items);
+    if (!itemId) return;
+    const asset = itemArtEntry(state.itemArt.metadata, itemId);
+    const rect = itemArtRect(state.itemArt.metadata, itemId, 'held');
+    const assetFrame = asset && heldAssetFrame(asset, itemId);
+    if (!asset || !assetFrame || !rect) return;
+    const angle = Number(hand.angle);
+    if (!Number.isFinite(angle)) return;
+    const grip = assetFrame.grip || assetFrame.empunhadura || asset.grip || asset.empunhadura
+      || { x: 0, y: rect.h / 2 };
+    const sourceLength = Number(assetFrame.length ?? assetFrame.comprimento
+      ?? asset.length ?? asset.comprimento);
+    const itemScale = (sourceLength > 0 ? sourceLength / rect.w : 1) * SCALE;
+    const width = rect.w * itemScale;
+    const height = rect.h * itemScale;
+    const gripX = Number(grip.x) * itemScale;
+    const gripY = Number(grip.y) * itemScale;
+    if (![gripX, gripY, width, height].every(Number.isFinite)) return;
+    const position = handWorldPosition(actor, hand.hand);
+    const mirrored = actor.direction === 'left';
+    const renderAngle = actor.direction === 'left' ? -angle
+      : actor.direction === 'down' ? angle + 90
+        : actor.direction === 'up' ? angle - 90 : angle;
+    renderContext.save();
+    renderContext.translate(position.x, position.y);
+    renderContext.rotate(renderAngle * Math.PI / 180);
+    renderContext.scale(mirrored ? -1 : 1, 1);
+    if (actor.direction === 'up' || actor.direction === 'down') renderContext.scale(0.35, 1);
+    renderContext.imageSmoothingEnabled = false;
+    renderContext.drawImage(
+      state.itemArt.held,
+      rect.x, rect.y, rect.w, rect.h,
+      mirrored ? gripX - width : -gripX, -gripY, width, height,
+    );
+    renderContext.restore();
+  }
+
+  function drawHandDebug(actor, frameData) {
+    if (params.get('debug') !== '1' || actor.downed) return;
+    const hand = getPlayerHandPose(actor, frameData, actorAnimation(actor));
+    if (!hand?.hand) return;
+    const position = handWorldPosition(actor, hand.hand);
+    ctx.save();
+    ctx.fillStyle = '#ff3030';
+    ctx.fillRect(position.x - 1.5, position.y - 1.5, 3, 3);
+    ctx.restore();
   }
 
   function drawActor(actor, sheet, meta, prefix) {
@@ -1836,6 +2235,7 @@ import { OrionInterface } from './orion-interface.mjs';
     }
     const scale = SCALE * (isPlayer ? 1 : actor.scale || 1);
     const w = FRAME_W * scale, h = FRAME_H * scale;
+    if (isPlayer) drawHeldItem(ctx, actor, f, 'back');
     ctx.save();
     if (!isPlayer) {
       const style = {
@@ -1867,6 +2267,11 @@ import { OrionInterface } from './orion-interface.mjs';
       ctx.drawImage(sheet, f.sx, f.sy, FRAME_W, FRAME_H, actor.x - w / 2, actor.y - h + 12, w, h);
     }
     ctx.restore();
+    if (isPlayer) {
+      drawHeldItem(ctx, actor, f, 'front');
+      drawHandDebug(actor, f);
+    }
+    return f;
   }
 
   function drawDownedWarning(actor, label) {
@@ -2060,6 +2465,33 @@ import { OrionInterface } from './orion-interface.mjs';
     drawObjectEmission(object);
   }
 
+  function drawCorridorDoorIndicators() {
+    const doors = state.map?.corridorDoors;
+    if (!state.transit || !Array.isArray(doors) || !doors.length) return;
+    const reachable = reachableRooms(state.navigation, state.transit.sourceRoom, routeContext());
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = '10px monospace';
+    for (const door of doors) {
+      const selected = door.roomId === state.transit.destination;
+      const returnDoor = door.roomId === state.transit.sourceRoom;
+      const available = returnDoor || reachable.has(door.roomId);
+      const color = selected || returnDoor ? '#5ed5de' : available ? '#e5b34f' : '#9a4a4b';
+      ctx.fillStyle = '#091119';
+      ctx.fillRect(door.x - 52, 248, 104, 34);
+      ctx.fillStyle = color;
+      ctx.fillText(door.label, door.x, 260);
+      ctx.fillRect(door.x - 38, 266, 76, 4);
+      ctx.fillStyle = available ? '#b7c8cd' : '#9a7778';
+      ctx.fillText(
+        returnDoor ? 'VOLTAR' : selected ? 'ROTA' : available ? 'ACESSO' : 'BLOQUEADA',
+        door.x,
+        280,
+      );
+    }
+    ctx.restore();
+  }
+
   function setHudText(id, value) {
     const element = document.querySelector(id);
     if (element && element.textContent !== value) element.textContent = value;
@@ -2074,7 +2506,14 @@ import { OrionInterface } from './orion-interface.mjs';
       slot.className = 'hud-slot';
       slot.dataset.slot = String(index);
       slot.setAttribute('aria-label', `Abrir inventário, espaço ${index + 1}`);
-      slot.textContent = `${index + 1} · —`;
+      const number = document.createElement('span');
+      number.className = 'hud-slot-number';
+      number.textContent = String(index + 1);
+      const empty = document.createElement('span');
+      empty.className = 'hud-slot-empty';
+      empty.textContent = '—';
+      slot.append(number, empty);
+      bindItemTooltip(slot);
       slot.addEventListener('click', () => {
         inventoryPanel.hidden = false;
         renderInventory();
@@ -2105,10 +2544,23 @@ import { OrionInterface } from './orion-interface.mjs';
       const index = Number(slot.dataset.slot);
       const itemId = player.inventory?.[index];
       const label = itemId ? itemData[itemId]?.name || itemId : '—';
-      const text = `${index + 1} · ${label}`;
-      if (slot.textContent !== text) slot.textContent = text;
+      if (slot.dataset.item !== (itemId || '')) {
+        slot.dataset.item = itemId || '';
+        slot.querySelector('.item-icon')?.remove();
+        slot.querySelector('.hud-slot-empty')?.remove();
+        if (itemId) slot.append(createItemIcon(itemId, 2));
+        else {
+          const empty = document.createElement('span');
+          empty.className = 'hud-slot-empty';
+          empty.textContent = '—';
+          slot.append(empty);
+        }
+      }
       slot.dataset.filled = String(!!itemId);
-      slot.title = itemId ? `${itemData[itemId]?.name || itemId} · abrir inventário` : 'Espaço vazio';
+      const tooltip = itemId ? `${label} · abrir inventário` : 'Espaço vazio';
+      slot.dataset.tooltip = tooltip;
+      slot.title = tooltip;
+      slot.setAttribute('aria-label', `Espaço ${index + 1}: ${tooltip}`);
     }
     const sectorPower = powerState(state.power, sectorForMap(state.power, state.room));
     const sectorMarker = document.querySelector('#hud-sector');
@@ -2119,10 +2571,20 @@ import { OrionInterface } from './orion-interface.mjs';
     sectorMarker.setAttribute('aria-label', `${sectorName()} · Energia ${sectorPower}`);
 
     const contextButton = document.querySelector('#context-interaction');
-    const target = nearestInteractive(player);
-    contextButton.hidden = !state.gameActive || !target || !gameMenuPanel.hidden
+    const connectorTarget = state.nearbyConnector || getConnectorInteraction(player);
+    const target = connectorTarget ? null : nearestInteractive(player);
+    contextButton.hidden = !state.gameActive || (!target && !connectorTarget) || !gameMenuPanel.hidden
       || !startPanel.hidden || !coopPanel.hidden || !lobbyPanel.hidden || !optionsPanel.hidden;
-    if (target) {
+    if (connectorTarget) {
+      const label = connectorTarget.kind === 'roomEntrance'
+        ? connectorTarget.label
+        : connectorTarget.allowed
+          ? `${connectorTarget.returning ? 'Voltar' : 'Entrar'}: ${connectorTarget.label}`
+          : 'Acesso bloqueado';
+      setHudText('#context-icon', connectorTarget.allowed ? '↗' : '⊘');
+      setHudText('#context-label', label);
+      contextButton.setAttribute('aria-label', label);
+    } else if (target) {
       const actionCopy = state.uiMessages?.menu?.actions || {};
       const actions = {
         door: ['↗', actionCopy.door || 'Abrir'],
@@ -2290,6 +2752,7 @@ import { OrionInterface } from './orion-interface.mjs';
     ctx.translate(renderOffset.x, renderOffset.y);
     ctx.scale(zoom, zoom);
     ctx.drawImage(state.mapImage, 0, 0, state.map.width, state.map.height);
+    drawCorridorDoorIndicators();
     const renderables = (state.map.objects || []).map(object => ({
       kind: 'object', object, depth: object.y + object.h,
     }));
@@ -2346,8 +2809,10 @@ import { OrionInterface } from './orion-interface.mjs';
       }
     }
     ctx.restore();
+    const lightingCollisions = state.map.lightingOccluders
+      || (state.map.movementMode === 'side' ? [] : state.map.collisions || []);
     const obstacles = [
-      ...(state.map.collisions || []),
+      ...lightingCollisions,
       ...(state.map.objects || []).filter(object => object.solid
         && !(object.type === 'door' && object.state === 'open')
         && !(object.interaction === 'open' && object.open)),
@@ -2356,6 +2821,7 @@ import { OrionInterface } from './orion-interface.mjs';
       state.map.objects,
       visualConfig.lighting.emissiveSprites,
       state.time,
+      state.map.lightSources,
     );
     if (state.debugLighting) {
       lighting.draw(ctx, {
@@ -2445,6 +2911,7 @@ import { OrionInterface } from './orion-interface.mjs';
       return false;
     }
     state.customPlayerSpriteData = serialized;
+    if (appearance.handData?.animations) state.playerHands = appearance.handData;
     if (interfaceUi && sheets.playerMeta) interfaceUi.setPortrait(sheets.player, sheets.playerMeta);
     return true;
   }
@@ -2920,7 +3387,7 @@ import { OrionInterface } from './orion-interface.mjs';
   }
 
   async function boot() {
-    const [definition, playerMeta, zombieMeta, playerSheet, zombieSheet, atlas, powerDefinition, itemDefinitions, terminalDefinitions, navigation, enemyDefinition, spawnDefinition, uiMessages, objectiveDefinition, loadedVisualConfig] = await Promise.all([
+    const [definition, playerMeta, zombieMeta, playerSheet, zombieSheet, atlas, powerDefinition, itemDefinitions, terminalDefinitions, navigation, enemyDefinition, spawnDefinition, uiMessages, objectiveDefinition, loadedVisualConfig, playerHands, itemArt] = await Promise.all([
       loadJson(dataUrl(DATA_FILES.events)), loadJson(spriteUrl(SPRITE_FILES.playerMeta)), loadJson(spriteUrl(SPRITE_FILES.zombieMeta)),
       loadImage(spriteUrl(SPRITE_FILES.playerImage)), loadImage(spriteUrl(SPRITE_FILES.zombieImage)),
       FurnitureAtlas.load(spriteUrl(SPRITE_FILES.objectAtlasMeta)),
@@ -2929,8 +3396,11 @@ import { OrionInterface } from './orion-interface.mjs';
       loadJson(dataUrl(DATA_FILES.enemies)), loadJson(dataUrl(DATA_FILES.spawns)),
       loadJson(dataUrl(DATA_FILES.uiMessages)), loadJson(dataUrl(DATA_FILES.objectives)),
       loadJson(dataUrl(DATA_FILES.visualConfig)),
+      loadOptionalJson(spriteUrl(SPRITE_FILES.playerHands)), loadOptionalItemArt(),
     ]);
     visualConfig = loadedVisualConfig;
+    state.playerHands = playerHands?.animations ? playerHands : null;
+    state.itemArt = itemArt;
     lighting.configure(visualConfig.lighting);
     lighting.setQuality('medium', visualConfig.qualityProfiles.medium);
     resizeCanvas();
@@ -3118,6 +3588,9 @@ import { OrionInterface } from './orion-interface.mjs';
       mergeCommands(keyboardCommand(keys), touchCommand),
       gamepadCommand(gamepadAt(gamepads, 0)),
     );
+    const p1Movement = state.map?.movementMode === 'side'
+      ? { ...p1Command, y: 0 }
+      : p1Command;
     const acceptsInput = state.gameActive && !state.gameOver && !state.transitioning
       && !state.inputLocked && (onlineMode
         ? lobbyPanel.hidden && gameMenuPanel.hidden && optionsPanel.hidden && coopPanel.hidden
@@ -3125,9 +3598,17 @@ import { OrionInterface } from './orion-interface.mjs';
           && chapterEndPanel.hidden
         : !state.uiLocked);
     if (acceptsInput && !onlineMode) {
-      updateActor(state.player, p1Command, dt);
+      updateActor(state.player, p1Movement, dt);
       if (state.player2 && !onlineMode) {
-        updateActor(state.player2, mergeCommands(keyboardCommand(keys, 1), gamepadCommand(gamepadAt(gamepads, 1))), dt);
+        const p2Command = mergeCommands(
+          keyboardCommand(keys, 1),
+          gamepadCommand(gamepadAt(gamepads, 1)),
+        );
+        updateActor(
+          state.player2,
+          state.map?.movementMode === 'side' ? { ...p2Command, y: 0 } : p2Command,
+          dt,
+        );
       }
     }
     if (network) {

@@ -1,0 +1,53 @@
+{
+  "id": "corredor-rede-inferior",
+  "name": "Corredor inferior",
+  "image": "mapa-corredor-rede.svg",
+  "tileSize": 32,
+  "cols": 36,
+  "rows": 15,
+  "width": 1152,
+  "height": 480,
+  "pixelScale": 2,
+  "coordinateSystem": "pixels",
+  "movementMode": "side",
+  "collisions": [
+    { "x": 0, "y": 0, "w": 1152, "h": 328 },
+    { "x": 0, "y": 384, "w": 1152, "h": 96 }
+  ],
+  "lightSources": [
+    { "id": "luz-corredor-1", "x": 132, "y": 346, "radius": 140, "intensity": 0.45, "color": "116,205,202" },
+    { "id": "luz-emergencia", "x": 612, "y": 366, "radius": 120, "intensity": 0.38, "color": "220,54,48", "pulse": true, "pulseHz": 0.8 },
+    { "id": "luz-corredor-2", "x": 1092, "y": 346, "radius": 140, "intensity": 0.45, "color": "116,205,202" }
+  ],
+  "corridorDoors": [
+    { "roomId": "hangar", "label": "HANGAR", "x": 96 },
+    { "roomId": "engenharia", "label": "ENGENHARIA", "x": 256 },
+    { "roomId": "reator", "label": "REATOR", "x": 416 },
+    { "roomId": "suporte-vida", "label": "SUPORTE VIDA", "x": 576 },
+    { "roomId": "ala-medica", "label": "ALA MEDICA", "x": 736 },
+    { "roomId": "quarentena", "label": "QUARENTENA", "x": 896 },
+    { "roomId": "laboratorio", "label": "LABORATORIO", "x": 1056 }
+  ],
+  "spawn": {
+    "entry": { "x": 96, "y": 360 },
+    "doors": {
+      "hangar": { "x": 96, "y": 360 },
+      "engenharia": { "x": 256, "y": 360 },
+      "reator": { "x": 416, "y": 360 },
+      "suporte-vida": { "x": 576, "y": 360 },
+      "ala-medica": { "x": 736, "y": 360 },
+      "quarentena": { "x": 896, "y": 360 },
+      "laboratorio": { "x": 1056, "y": 360 }
+    },
+    "connectors": {
+      "hangar": { "x": 56, "y": 328, "w": 80, "h": 56 },
+      "engenharia": { "x": 216, "y": 328, "w": 80, "h": 56 },
+      "reator": { "x": 376, "y": 328, "w": 80, "h": 56 },
+      "suporte-vida": { "x": 536, "y": 328, "w": 80, "h": 56 },
+      "ala-medica": { "x": 696, "y": 328, "w": 80, "h": 56 },
+      "quarentena": { "x": 856, "y": 328, "w": 80, "h": 56 },
+      "laboratorio": { "x": 1016, "y": 328, "w": 80, "h": 56 }
+    }
+  },
+  "objects": []
+}

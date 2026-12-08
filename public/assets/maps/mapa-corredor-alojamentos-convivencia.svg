@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="480" viewBox="0 0 1024 480" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="wall" x2="0" y2="1">
+      <stop stop-color="#17212c"/>
+      <stop offset="1" stop-color="#263542"/>
+    </linearGradient>
+    <pattern id="panels" width="64" height="48" patternUnits="userSpaceOnUse">
+      <rect width="64" height="48" fill="#202c38"/>
+      <path d="M1 1h62v46H1z" fill="none" stroke="#344653" stroke-width="2"/>
+      <path d="M8 8h48M8 40h48" stroke="#17212a" stroke-width="2"/>
+      <rect x="5" y="5" width="3" height="3" fill="#52616b"/>
+      <rect x="56" y="5" width="3" height="3" fill="#52616b"/>
+    </pattern>
+    <pattern id="deck" width="64" height="32" patternUnits="userSpaceOnUse">
+      <rect width="64" height="32" fill="#293642"/>
+      <path d="M1 1h62v30H1z" fill="none" stroke="#42515c" stroke-width="2"/>
+      <path d="M8 8h20M40 23h16" stroke="#202a33" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="1024" height="480" fill="#0b1118"/>
+
+  <rect y="0" width="1024" height="256" fill="url(#wall)"/>
+  <rect y="32" width="1024" height="192" fill="url(#panels)"/>
+  <rect y="0" width="1024" height="24" fill="#111922"/>
+  <path d="M0 26h1024M0 230h1024" stroke="#51616d" stroke-width="4"/>
+  <path d="M0 34h1024M0 218h1024" stroke="#0c141c" stroke-width="4"/>
+
+  <g fill="#111a23" stroke="#3b4b57" stroke-width="4">
+    <rect x="104" y="56" width="112" height="88"/>
+    <rect x="456" y="56" width="112" height="88"/>
+    <rect x="808" y="56" width="112" height="88"/>
+  </g>
+  <g fill="#07111a">
+    <rect x="116" y="68" width="88" height="64"/>
+    <rect x="468" y="68" width="88" height="64"/>
+    <rect x="820" y="68" width="88" height="64"/>
+  </g>
+  <g fill="#7fa3b3" opacity=".48">
+    <rect x="124" y="76" width="4" height="4"/><rect x="160" y="92" width="4" height="4"/>
+    <rect x="190" y="80" width="4" height="4"/><rect x="484" y="84" width="4" height="4"/>
+    <rect x="520" y="108" width="4" height="4"/><rect x="548" y="80" width="4" height="4"/>
+    <rect x="836" y="104" width="4" height="4"/><rect x="872" y="80" width="4" height="4"/>
+    <rect x="896" y="116" width="4" height="4"/>
+  </g>
+  <path d="M104 152h112M456 152h112M808 152h112" stroke="#53616a" stroke-width="6"/>
+
+  <g fill="#121b23" stroke="#43535f" stroke-width="4">
+    <rect x="256" y="64" width="104" height="72"/>
+    <rect x="608" y="64" width="104" height="72"/>
+  </g>
+  <g fill="#263741">
+    <rect x="268" y="76" width="80" height="48"/>
+    <rect x="620" y="76" width="80" height="48"/>
+  </g>
+  <g fill="#a8bdad">
+    <rect x="280" y="88" width="12" height="8"/><rect x="304" y="88" width="28" height="8"/>
+    <rect x="632" y="88" width="12" height="8"/><rect x="656" y="88" width="28" height="8"/>
+  </g>
+  <g fill="#f3b94f">
+    <rect x="280" y="108" width="8" height="8"/><rect x="296" y="108" width="8" height="8"/>
+    <rect x="632" y="108" width="8" height="8"/><rect x="648" y="108" width="8" height="8"/>
+  </g>
+
+  <path d="M0 176h1024" stroke="#101820" stroke-width="8"/>
+  <path d="M0 184h1024" stroke="#53616a" stroke-width="4"/>
+  <path d="M80 184h864" stroke="#3e5964" stroke-width="4"/>
+  <g fill="#f0524f">
+    <rect x="144" y="174" width="24" height="12"/>
+    <rect x="496" y="174" width="24" height="12"/>
+    <rect x="848" y="174" width="24" height="12"/>
+  </g>
+  <g fill="#ffb454">
+    <rect x="152" y="176" width="8" height="8"/>
+    <rect x="504" y="176" width="8" height="8"/>
+    <rect x="856" y="176" width="8" height="8"/>
+  </g>
+  <path d="M64 204h896" stroke="#0b1118" stroke-width="12"/>
+  <path d="M96 204h832" stroke="#34424c" stroke-width="4"/>
+
+  <g fill="#17212a" stroke="#52616b" stroke-width="4">
+    <rect x="240" y="192" width="96" height="40"/>
+    <rect x="688" y="192" width="96" height="40"/>
+  </g>
+  <g fill="#5ed5de">
+    <rect x="256" y="204" width="16" height="8"/>
+    <rect x="280" y="204" width="8" height="8"/>
+    <rect x="704" y="204" width="16" height="8"/>
+    <rect x="728" y="204" width="8" height="8"/>
+  </g>
+  <g fill="#8396a0">
+    <rect x="304" y="204" width="16" height="8"/>
+    <rect x="752" y="204" width="16" height="8"/>
+  </g>
+
+  <rect y="240" width="1024" height="16" fill="#0a1118"/>
+  <rect y="248" width="1024" height="8" fill="#65737a"/>
+  <rect y="256" width="1024" height="120" fill="#121b24"/>
+  <path d="M0 270h1024M0 366h1024" stroke="#283742" stroke-width="4"/>
+  <g fill="#1e2b35">
+    <rect x="160" y="280" width="8" height="72"/>
+    <rect x="320" y="280" width="8" height="72"/>
+    <rect x="512" y="280" width="8" height="72"/>
+    <rect x="704" y="280" width="8" height="72"/>
+    <rect x="864" y="280" width="8" height="72"/>
+  </g>
+  <g fill="#344653">
+    <rect x="152" y="280" width="24" height="8"/>
+    <rect x="312" y="280" width="24" height="8"/>
+    <rect x="504" y="280" width="24" height="8"/>
+    <rect x="696" y="280" width="24" height="8"/>
+    <rect x="856" y="280" width="24" height="8"/>
+  </g>
+  <g fill="#5ed5de">
+    <rect x="162" y="296" width="4" height="40"/>
+    <rect x="514" y="296" width="4" height="40"/>
+    <rect x="866" y="296" width="4" height="40"/>
+  </g>
+  <g fill="#e1a34b">
+    <rect x="146" y="344" width="32" height="8"/>
+    <rect x="498" y="344" width="32" height="8"/>
+    <rect x="850" y="344" width="32" height="8"/>
+  </g>
+  <text x="192" y="318" fill="#81929b" font-family="monospace" font-size="12">A-01 / C-02</text>
+  <text x="544" y="318" fill="#81929b" font-family="monospace" font-size="12">ORION-7</text>
+  <text x="736" y="318" fill="#81929b" font-family="monospace" font-size="12">PRESSAO: 74%</text>
+
+  <rect y="376" width="1024" height="104" fill="url(#deck)"/>
+  <rect y="376" width="1024" height="8" fill="#75828a"/>
+  <rect y="384" width="1024" height="8" fill="#0c131a"/>
+  <path d="M0 416h1024M0 448h1024" stroke="#18232c" stroke-width="4"/>
+  <g fill="#4a5963">
+    <rect x="96" y="400" width="16" height="4"/>
+    <rect x="288" y="432" width="16" height="4"/>
+    <rect x="512" y="400" width="16" height="4"/>
+    <rect x="704" y="432" width="16" height="4"/>
+    <rect x="896" y="400" width="16" height="4"/>
+  </g>
+  <g fill="#687780">
+    <rect x="88" y="400" width="4" height="4"/><rect x="116" y="400" width="4" height="4"/>
+    <rect x="280" y="432" width="4" height="4"/><rect x="308" y="432" width="4" height="4"/>
+    <rect x="504" y="400" width="4" height="4"/><rect x="532" y="400" width="4" height="4"/>
+    <rect x="696" y="432" width="4" height="4"/><rect x="724" y="432" width="4" height="4"/>
+    <rect x="888" y="400" width="4" height="4"/><rect x="916" y="400" width="4" height="4"/>
+  </g>
+
+  <g>
+    <rect x="0" y="248" width="112" height="16" fill="#17232d"/>
+    <rect x="0" y="264" width="20" height="112" fill="#35444e"/>
+    <rect x="20" y="264" width="12" height="112" fill="#101820"/>
+    <rect x="32" y="264" width="8" height="112" fill="#60717a"/>
+    <rect x="40" y="264" width="40" height="112" fill="#0a1118"/>
+    <rect x="80" y="264" width="8" height="112" fill="#5b6971"/>
+    <rect x="88" y="264" width="24" height="112" fill="#18232c"/>
+    <rect x="0" y="368" width="112" height="8" fill="#718088"/>
+    <rect x="24" y="280" width="8" height="24" fill="#cf4b4b"/>
+    <rect x="24" y="312" width="8" height="24" fill="#e6ad4d"/>
+    <rect x="24" y="344" width="8" height="16" fill="#4bcbd4"/>
+    <path d="M0 384h128" stroke="#e0a84a" stroke-width="8" stroke-dasharray="16 8"/>
+    <text x="12" y="240" fill="#e4b75c" font-family="monospace" font-size="12">A-01</text>
+  </g>
+  <g transform="translate(1024 0) scale(-1 1)">
+    <rect x="0" y="248" width="112" height="16" fill="#17232d"/>
+    <rect x="0" y="264" width="20" height="112" fill="#35444e"/>
+    <rect x="20" y="264" width="12" height="112" fill="#101820"/>
+    <rect x="32" y="264" width="8" height="112" fill="#60717a"/>
+    <rect x="40" y="264" width="40" height="112" fill="#0a1118"/>
+    <rect x="80" y="264" width="8" height="112" fill="#5b6971"/>
+    <rect x="88" y="264" width="24" height="112" fill="#18232c"/>
+    <rect x="0" y="368" width="112" height="8" fill="#718088"/>
+    <rect x="24" y="280" width="8" height="24" fill="#cf4b4b"/>
+    <rect x="24" y="312" width="8" height="24" fill="#e6ad4d"/>
+    <rect x="24" y="344" width="8" height="16" fill="#4bcbd4"/>
+    <path d="M0 384h128" stroke="#e0a84a" stroke-width="8" stroke-dasharray="16 8"/>
+  </g>
+  <text x="1012" y="240" text-anchor="end" fill="#e4b75c" font-family="monospace" font-size="12">C-02</text>
+</svg>

@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1152" height="480" viewBox="0 0 1152 480" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="wall" x2="0" y2="1">
+      <stop stop-color="#111923"/>
+      <stop offset="1" stop-color="#293743"/>
+    </linearGradient>
+    <pattern id="panels" width="64" height="48" patternUnits="userSpaceOnUse">
+      <rect width="64" height="48" fill="#202c38"/>
+      <path d="M1 1h62v46H1z" fill="none" stroke="#344653" stroke-width="2"/>
+      <path d="M8 8h48M8 40h48" stroke="#17212a" stroke-width="2"/>
+      <rect x="5" y="5" width="3" height="3" fill="#52616b"/>
+      <rect x="56" y="5" width="3" height="3" fill="#52616b"/>
+    </pattern>
+    <pattern id="deck" width="64" height="32" patternUnits="userSpaceOnUse">
+      <rect width="64" height="32" fill="#293642"/>
+      <path d="M1 1h62v30H1z" fill="none" stroke="#42515c" stroke-width="2"/>
+      <path d="M8 8h20M40 23h16" stroke="#202a33" stroke-width="2"/>
+    </pattern>
+    <g id="roomDoor">
+      <rect x="0" y="268" width="96" height="112" fill="#101820" stroke="#52616b" stroke-width="4"/>
+      <rect x="12" y="280" width="72" height="92" fill="#070d12"/>
+      <rect x="18" y="286" width="60" height="80" fill="#18232c"/>
+      <path d="M18 286h60M18 366h60" stroke="#718088" stroke-width="4"/>
+      <rect x="8" y="280" width="6" height="88" fill="#60717a"/>
+      <rect x="82" y="280" width="6" height="88" fill="#60717a"/>
+      <rect x="22" y="298" width="52" height="4" fill="#31414c"/>
+      <rect x="22" y="350" width="52" height="4" fill="#31414c"/>
+      <rect x="4" y="260" width="88" height="8" fill="#4a5963"/>
+      <rect x="8" y="376" width="80" height="8" fill="#718088"/>
+      <rect x="4" y="288" width="8" height="16" fill="#cb4e4e"/>
+      <rect x="4" y="312" width="8" height="16" fill="#e1a34b"/>
+      <rect x="84" y="288" width="8" height="16" fill="#4b626e"/>
+      <rect x="84" y="312" width="8" height="16" fill="#4b626e"/>
+    </g>
+  </defs>
+  <rect width="1152" height="480" fill="#0b1118"/>
+
+  <rect width="1152" height="248" fill="url(#wall)"/>
+  <rect y="32" width="1152" height="184" fill="url(#panels)"/>
+  <rect y="0" width="1152" height="24" fill="#111922"/>
+  <path d="M0 26h1152M0 222h1152" stroke="#51616d" stroke-width="4"/>
+  <path d="M0 34h1152M0 210h1152" stroke="#0c141c" stroke-width="4"/>
+
+  <g fill="#111a23" stroke="#3b4b57" stroke-width="4">
+    <rect x="144" y="56" width="96" height="72"/>
+    <rect x="496" y="56" width="96" height="72"/>
+    <rect x="848" y="56" width="96" height="72"/>
+  </g>
+  <g fill="#07111a">
+    <rect x="156" y="68" width="72" height="48"/>
+    <rect x="508" y="68" width="72" height="48"/>
+    <rect x="860" y="68" width="72" height="48"/>
+  </g>
+  <g fill="#7fa3b3" opacity=".48">
+    <rect x="164" y="76" width="4" height="4"/><rect x="196" y="92" width="4" height="4"/>
+    <rect x="216" y="80" width="4" height="4"/><rect x="524" y="84" width="4" height="4"/>
+    <rect x="548" y="108" width="4" height="4"/><rect x="572" y="80" width="4" height="4"/>
+    <rect x="876" y="104" width="4" height="4"/><rect x="904" y="80" width="4" height="4"/>
+    <rect x="920" y="116" width="4" height="4"/>
+  </g>
+  <path d="M144 136h96M496 136h96M848 136h96" stroke="#53616a" stroke-width="6"/>
+
+  <path d="M0 160h1152" stroke="#101820" stroke-width="8"/>
+  <path d="M0 168h1152" stroke="#53616a" stroke-width="4"/>
+  <path d="M64 168h1024" stroke="#3e5964" stroke-width="4"/>
+  <g fill="#f0524f">
+    <rect x="112" y="158" width="24" height="12"/>
+    <rect x="432" y="158" width="24" height="12"/>
+    <rect x="752" y="158" width="24" height="12"/>
+    <rect x="1072" y="158" width="24" height="12"/>
+  </g>
+  <g fill="#ffb454">
+    <rect x="120" y="160" width="8" height="8"/>
+    <rect x="440" y="160" width="8" height="8"/>
+    <rect x="760" y="160" width="8" height="8"/>
+    <rect x="1080" y="160" width="8" height="8"/>
+  </g>
+  <path d="M64 192h1024" stroke="#0b1118" stroke-width="12"/>
+  <path d="M96 192h960" stroke="#34424c" stroke-width="4"/>
+
+  <g fill="#17212a" stroke="#52616b" stroke-width="4">
+    <rect x="272" y="184" width="80" height="40"/>
+    <rect x="624" y="184" width="80" height="40"/>
+    <rect x="976" y="184" width="80" height="40"/>
+  </g>
+  <g fill="#5ed5de">
+    <rect x="284" y="196" width="16" height="8"/>
+    <rect x="308" y="196" width="8" height="8"/>
+    <rect x="636" y="196" width="16" height="8"/>
+    <rect x="660" y="196" width="8" height="8"/>
+    <rect x="988" y="196" width="16" height="8"/>
+    <rect x="1012" y="196" width="8" height="8"/>
+  </g>
+  <g fill="#8396a0">
+    <rect x="328" y="196" width="16" height="8"/>
+    <rect x="680" y="196" width="16" height="8"/>
+    <rect x="1032" y="196" width="16" height="8"/>
+  </g>
+
+  <rect y="240" width="1152" height="16" fill="#0a1118"/>
+  <rect y="248" width="1152" height="8" fill="#65737a"/>
+  <rect y="256" width="1152" height="120" fill="#121b24"/>
+  <path d="M0 270h1152M0 366h1152" stroke="#283742" stroke-width="4"/>
+  <g fill="#1e2b35">
+    <rect x="128" y="280" width="8" height="68"/>
+    <rect x="288" y="280" width="8" height="68"/>
+    <rect x="448" y="280" width="8" height="68"/>
+    <rect x="608" y="280" width="8" height="68"/>
+    <rect x="768" y="280" width="8" height="68"/>
+    <rect x="928" y="280" width="8" height="68"/>
+    <rect x="1088" y="280" width="8" height="68"/>
+  </g>
+  <g fill="#344653">
+    <rect x="120" y="280" width="24" height="8"/>
+    <rect x="280" y="280" width="24" height="8"/>
+    <rect x="440" y="280" width="24" height="8"/>
+    <rect x="600" y="280" width="24" height="8"/>
+    <rect x="760" y="280" width="24" height="8"/>
+    <rect x="920" y="280" width="24" height="8"/>
+    <rect x="1080" y="280" width="24" height="8"/>
+  </g>
+  <g fill="#5ed5de">
+    <rect x="130" y="296" width="4" height="32"/>
+    <rect x="450" y="296" width="4" height="32"/>
+    <rect x="770" y="296" width="4" height="32"/>
+    <rect x="1090" y="296" width="4" height="32"/>
+  </g>
+  <g fill="#a64445">
+    <rect x="290" y="296" width="4" height="32"/>
+    <rect x="610" y="296" width="4" height="32"/>
+    <rect x="930" y="296" width="4" height="32"/>
+  </g>
+
+  <use href="#roomDoor" x="48"/>
+  <use href="#roomDoor" x="208"/>
+  <use href="#roomDoor" x="368"/>
+  <use href="#roomDoor" x="528"/>
+  <use href="#roomDoor" x="688"/>
+  <use href="#roomDoor" x="848"/>
+  <use href="#roomDoor" x="1008"/>
+
+  <rect y="376" width="1152" height="104" fill="url(#deck)"/>
+  <rect y="376" width="1152" height="8" fill="#75828a"/>
+  <rect y="384" width="1152" height="8" fill="#0c131a"/>
+  <path d="M0 416h1152M0 448h1152" stroke="#18232c" stroke-width="4"/>
+  <g fill="#4a5963">
+    <rect x="160" y="400" width="16" height="4"/>
+    <rect x="352" y="432" width="16" height="4"/>
+    <rect x="544" y="400" width="16" height="4"/>
+    <rect x="736" y="432" width="16" height="4"/>
+    <rect x="928" y="400" width="16" height="4"/>
+  </g>
+  <g fill="#687780">
+    <rect x="152" y="400" width="4" height="4"/><rect x="180" y="400" width="4" height="4"/>
+    <rect x="344" y="432" width="4" height="4"/><rect x="372" y="432" width="4" height="4"/>
+    <rect x="536" y="400" width="4" height="4"/><rect x="564" y="400" width="4" height="4"/>
+    <rect x="728" y="432" width="4" height="4"/><rect x="756" y="432" width="4" height="4"/>
+    <rect x="920" y="400" width="4" height="4"/><rect x="948" y="400" width="4" height="4"/>
+  </g>
+  <path d="M0 384h1152" stroke="#e0a84a" stroke-width="4" stroke-dasharray="16 24" opacity=".48"/>
+</svg>

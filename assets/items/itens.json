@@ -1,0 +1,186 @@
+{
+ "versao": 1,
+ "densidade": "mesma do sprite do jogador (32x40)",
+ "iconePx": 16,
+ "itens": {
+  "lanterna": {
+   "nome": "Lanterna",
+   "categoria": "equipamento",
+   "icone": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "empunhado": {
+    "apagada": {
+     "x": 0,
+     "y": 45,
+     "w": 11,
+     "h": 7,
+     "empunhadura": {
+      "x": 2,
+      "y": 3
+     },
+     "comprimento": 9
+    },
+    "ligada": {
+     "x": 0,
+     "y": 54,
+     "w": 14,
+     "h": 7,
+     "empunhadura": {
+      "x": 2,
+      "y": 3
+     },
+     "comprimento": 12
+    }
+   }
+  },
+  "cartao_nivel_1": {
+   "nome": "Cartão nível 1",
+   "categoria": "chave",
+   "icone": {
+    "x": 16,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   }
+  },
+  "cartao_nivel_2": {
+   "nome": "Cartão nível 2",
+   "categoria": "chave",
+   "icone": {
+    "x": 32,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   }
+  },
+  "fusivel": {
+   "nome": "Fusível",
+   "categoria": "chave",
+   "icone": {
+    "x": 48,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   }
+  },
+  "ferramenta": {
+   "nome": "Ferramenta",
+   "categoria": "chave",
+   "icone": {
+    "x": 64,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   },
+   "empunhado": {
+    "x": 0,
+    "y": 35,
+    "w": 14,
+    "h": 8,
+    "empunhadura": {
+     "x": 2,
+     "y": 4
+    },
+    "comprimento": 12
+   }
+  },
+  "taco": {
+   "nome": "Taco",
+   "categoria": "arma",
+   "icone": {
+    "x": 0,
+    "y": 16,
+    "w": 16,
+    "h": 16
+   },
+   "empunhado": {
+    "x": 0,
+    "y": 0,
+    "w": 18,
+    "h": 7,
+    "empunhadura": {
+     "x": 2,
+     "y": 3
+    },
+    "comprimento": 16
+   }
+  },
+  "faca": {
+   "nome": "Faca",
+   "categoria": "arma",
+   "icone": {
+    "x": 16,
+    "y": 16,
+    "w": 16,
+    "h": 16
+   },
+   "empunhado": {
+    "x": 0,
+    "y": 9,
+    "w": 12,
+    "h": 5,
+    "empunhadura": {
+     "x": 2,
+     "y": 2
+    },
+    "comprimento": 10
+   }
+  },
+  "barra_ferro": {
+   "nome": "Barra de ferro",
+   "categoria": "arma",
+   "icone": {
+    "x": 32,
+    "y": 16,
+    "w": 16,
+    "h": 16
+   },
+   "empunhado": {
+    "x": 0,
+    "y": 16,
+    "w": 19,
+    "h": 5,
+    "empunhadura": {
+     "x": 2,
+     "y": 2
+    },
+    "comprimento": 17
+   }
+  },
+  "frigideira": {
+   "nome": "Frigideira",
+   "categoria": "arma",
+   "icone": {
+    "x": 48,
+    "y": 16,
+    "w": 16,
+    "h": 16
+   },
+   "empunhado": {
+    "x": 0,
+    "y": 23,
+    "w": 17,
+    "h": 10,
+    "empunhadura": {
+     "x": 2,
+     "y": 5
+    },
+    "comprimento": 15
+   }
+  },
+  "punho": {
+   "nome": "Punho",
+   "categoria": "arma",
+   "icone": {
+    "x": 64,
+    "y": 16,
+    "w": 16,
+    "h": 16
+   }
+  }
+ }
+}

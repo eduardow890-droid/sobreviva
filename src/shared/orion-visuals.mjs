@@ -138,7 +138,7 @@ export function computeVisibilityPolygon(origin, obstacles, radius, rayCount = 9
   return polygon;
 }
 
-export function collectEmissiveSources(objects, definitions, time) {
+export function collectEmissiveSources(objects, definitions, time, fixedSources = []) {
   const sources = [];
   for (const object of objects || []) {
     const definition = object.lightSource || definitions?.[object.sprite];
@@ -156,6 +156,15 @@ export function collectEmissiveSources(objects, definitions, time) {
       radius: Math.max(1, Number(definition.radius) || 64),
       intensity: Math.max(0, Number(definition.intensity) || 0.2) * pulse,
       color: definition.color || '255,220,170',
+    });
+  }
+  for (const source of fixedSources || []) {
+    const pulse = source.pulse
+      ? 0.78 + 0.22 * Math.sin(time * (Number(source.pulseHz) || 1) * Math.PI * 2)
+      : 1;
+    sources.push({
+      ...source,
+      intensity: Math.max(0, Number(source.intensity) || 0.2) * pulse,
     });
   }
   return sources;

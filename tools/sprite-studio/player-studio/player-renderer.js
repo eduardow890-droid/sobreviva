@@ -10,14 +10,14 @@
 
   ZS.getPose = (a, f, n) => {
     const s = Math.sin(f / n * Math.PI * 2), r = Math.round, u = Math.max(0, s), w = Math.max(0, -s);
-    const P = { dy:0, hy:0, hx:0, tx:0, al:[0,0], ar:[0,0], ll:0, lr:0, lie:0, mouth:0, flash:0, wa:null, item:0 };
+    const P = { dy:0, hy:0, hx:0, tx:0, al:[0,0], ar:[0,0], ll:0, lr:0, lie:0, mouth:0, flash:0, wa:null };
     switch (a) {
       case 'idle': P.dy = [0,1,1,0][f]; P.al = [0,P.dy]; P.ar = [0,P.dy]; P.wa = -65; break;
-      case 'walk': P.ll = r(u*3); P.lr = r(w*3); P.al = [r(-s*3), r(-s*2)]; P.ar = [r(s*3), r(s*2)]; P.dy = Math.abs(s) > .8 ? 0 : 1; P.wa = -65 + r(s*8); break;
-      case 'run': P.ll = r(u*5); P.lr = r(w*5); P.al = [r(-s*4), r(-s*4)]; P.ar = [r(s*4), r(s*4)]; P.dy = r(Math.abs(s)*2); P.tx = 1; P.wa = -50 + r(s*10); break;
+      case 'walk': P.ll = r(u*3); P.lr = r(w*3); P.al = [r(-s*3), r(-s*2)]; P.ar = [r(s*3), r(s*2)]; P.dy = Math.abs(s) > .8 ? 0 : 1; P.wa = -65 + s*8; break;
+      case 'run': P.ll = r(u*5); P.lr = r(w*5); P.al = [r(-s*4), r(-s*4)]; P.ar = [r(s*4), r(s*4)]; P.dy = r(Math.abs(s)*2); P.tx = 1; P.wa = -50 + s*10; break;
       case 'crouch': P.dy = [2,5,7,7][f]; P.al = [1,-1]; P.ar = [1,-1]; P.hy = 1; P.wa = -40; break;
       case 'attack': { const T = [[-2,-6],[-4,-9],[4,-3],[6,2],[3,1],[0,0]][f]; P.al = T.slice(); P.ar = T.slice(); P.wa = [-100,-150,-30,45,20,-65][f]; P.tx = [0,-2,2,4,2,0][f]; P.dy = [0,0,1,2,1,0][f]; break; }
-      case 'pickup': P.dy = [0,3,6,6,2][f]; P.hy = [0,1,2,2,0][f]; P.al = [[0,0],[2,0],[4,1],[4,1],[1,-3]][f]; P.ar = [0,0]; P.item = f >= 3 ? 1 : 0; P.tx = [0,1,2,2,0][f]; break;
+      case 'pickup': P.dy = [0,3,6,6,2][f]; P.hy = [0,1,2,2,0][f]; P.al = [[0,0],[2,0],[4,1],[4,1],[1,-3]][f]; P.ar = [0,0]; P.tx = [0,1,2,2,0][f]; break;
       case 'push': P.ll = r(u*2); P.lr = r(w*2); P.dy = 1; P.tx = 2; P.al = [8, -8 + r(s)]; P.ar = [8, -7 - r(s)]; break;
       case 'open': { const T = [[2,-3],[7,-6],[7,-6],[4,-3],[0,0]][f]; P.al = T.slice(); P.ar = [Math.max(0, T[0]-2), T[1]+1]; P.tx = [0,1,1,-1,0][f]; break; }
     }
@@ -63,14 +63,16 @@
     if (hs == 1) { p(hx-1, hy-1, hw+2, 3, H); if (v == 1) p(hx-1, hy-1, hw+2, 13, H); else if (sd) p(hx-1, hy+2, 4, 10, H); else { p(hx-1, hy+2, 2, 10, H); p(hx+hw-1, hy+2, 2, 10, H); } }
     if (hs == 3) { p(hx, hy-2, hw, v == 1 ? 6 : 4, H); if (v == 0) p(hx-1, hy+2, hw+2, 1, dk(H,-25)); else if (sd) p(hx+hw-1, hy+2, 4, 1, dk(H,-25)); }
     if (hs == 4) { p(hx, hy-1, hw, v == 1 ? 8 : 3, H); for (let i = 0; i < 5; i++) p(hx + (rnd() * hw | 0), hy - 2, 1, 2, H); }
-    if (hand && P.item) p(hand[0], hand[1] - 2, 3, 3, '#c9a24a');
     if (P.flash) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,60,60,.45)'; g.fillRect(0, 0, ZS.W, ZS.H); g.globalCompositeOperation = 'source-over'; }
+    return hand;
   }
 
   // Compõe pose (em pé ou deitado) em g, sem contorno, sem sombra e sem espelhar.
   ZS.drawZombie = (g, c, a, d, f) => {
     const A = ZS.ANIMS.find(x => x.name == a), P = ZS.getPose(a, f, A.frames), v = d == 'down' ? 0 : d == 'up' ? 1 : 2;
-    const t = mk(); body(t.getContext('2d'), c, P, v);
+    const t = mk(); const hand = body(t.getContext('2d'), c, P, v);
+    P.hand = hand ? { x: hand[0] + 1, y: hand[1] + 1 } : null;
+    if (P.hand && d == 'left') P.hand.x = ZS.W - 1 - P.hand.x;
     if (P.lie) { const b = BT[c.body] || BT[1]; g.save(); g.translate(1, 36 - ((b[0] >> 1) + b[2])); g.rotate(Math.PI / 2); g.drawImage(t, -16, -36); g.restore(); }
     else g.drawImage(t, 0, 0);
     return P;

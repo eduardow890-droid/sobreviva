@@ -3,6 +3,7 @@ ZS.mountStudio = (opt = {}) => {
   const $ = s => document.querySelector(s);
   ZS.load();
   const cur = { a:'idle', d:'down', f:0, play:true, fps:6, z:6 }, A = () => ZS.ANIMS.find(x => x.name == cur.a);
+  ZS.ITEM_ART = null;
   $('#sel-anim').innerHTML = ZS.ANIMS.map(a => `<option value="${a.name}">${a.label}</option>`).join('');
   const box = $('#custom-controls');
   box.innerHTML = `<div class="row"><label>Preset</label><select id="sel-preset">${Object.keys(ZS.PRESETS).map(k => `<option>${k}</option>`).join('')}</select><button id="btn-preset">Aplicar</button></div>` +
@@ -13,7 +14,19 @@ ZS.mountStudio = (opt = {}) => {
   const play = () => { $('#btn-play').textContent = cur.play ? '⏸ Pausar' : '▶ Reproduzir'; $('#btn-play').className = cur.play ? 'on' : ''; };
   function refresh(light) {
     const f = ZS.spriteFrame(ZS.state, cur.a, cur.d, cur.f, ZS.edits), pv = $('#preview');
-    pv.width = ZS.W * cur.z; pv.height = ZS.H * cur.z; const g = pv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(f, 0, 0, pv.width, pv.height);
+    pv.width = ZS.W * cur.z; pv.height = ZS.H * cur.z;
+    const g = pv.getContext('2d'); g.imageSmoothingEnabled = false;
+    const showItem = $('#chk-show-item')?.checked;
+    const pose = showItem ? ZS.handPose(cur.a, cur.d, cur.f) : null;
+    const itemId = $('#sel-preview-item')?.value || 'taco';
+    const drawPreviewItem = () => showItem && ZS.drawItemPreview(g, pose, itemId, cur.z, cur.d);
+    if (pose?.layer === 'back') drawPreviewItem();
+    g.drawImage(f, 0, 0, pv.width, pv.height);
+    if (pose?.layer !== 'back') drawPreviewItem();
+    const artStatus = $('#item-art-status');
+    if (artStatus) artStatus.textContent = showItem && !ZS.ITEM_ART
+      ? 'Adicione public/assets/items/itens.json e itens-empunhados.png para pré-visualizar.'
+      : '';
     ed.show(f); $('#frame-info').textContent = `${cur.f + 1} / ${A().frames}`;
     const st = $('#frames-strip');
     if (light === true && st.children.length == A().frames) [...st.children].forEach((c, i) => c.className = i == cur.f ? 'active' : '');
@@ -34,11 +47,15 @@ ZS.mountStudio = (opt = {}) => {
   document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { ed.tool = b.dataset.tool; document.querySelectorAll('[data-tool]').forEach(x => x.className = x == b ? 'on' : ''); });
   $('#pick-color').oninput = e => ed.color = e.target.value;
   $('#chk-grid').onchange = e => { ed.grid = e.target.checked; refresh(true); };
+  $('#chk-show-item')?.addEventListener('change', () => refresh());
+  $('#sel-preview-item')?.addEventListener('change', () => refresh());
   $('#btn-undo').onclick = ed.doUndo; $('#btn-redo').onclick = ed.doRedo; $('#btn-reset-frame').onclick = ed.resetFrame;
   $('#btn-random').onclick = () => { ZS.random(); sync(); refresh(); };
   $('#btn-reset').onclick = () => { ZS.reset(); sync(); refresh(); };
   $('#btn-export-png').onclick = () => ZS.sheet().toBlob(b => ZS.download('player.png', b));
   $('#btn-export-json').onclick = () => ZS.download('player.json', JSON.stringify(ZS.phaserJSON(), null, 2));
+  $('#btn-export-hands')?.addEventListener('click', () =>
+    ZS.download('player-hands.json', JSON.stringify(ZS.handsJSON(), null, 2)));
   $('#btn-use-in-game').onclick = () => {
     const status = $('#apply-status');
     try {
@@ -47,6 +64,7 @@ ZS.mountStudio = (opt = {}) => {
         version: 1,
         spriteData,
         profile: { ...ZS.state, weapon: 0 },
+        handData: ZS.handsJSON(),
         returnToMenu: true,
         requestId: Date.now(),
       }));
@@ -65,6 +83,14 @@ ZS.mountStudio = (opt = {}) => {
   };
   $('#btn-copy-code').onclick = () => navigator.clipboard && navigator.clipboard.writeText(ZS.phaserCode());
   $('#btn-download-code').onclick = () => ZS.download('player-phaser.js', ZS.phaserCode());
+  ZS.loadItemArt().then(art => {
+    ZS.ITEM_ART = art;
+    if (art) refresh();
+  }).catch(error => {
+    console.error('Não foi possível carregar a arte dos itens para a pré-visualização.', error);
+    const status = $('#item-art-status');
+    if (status) status.textContent = 'Falha ao carregar os arquivos de arte dos itens.';
+  });
   $('#fps-val').textContent = cur.fps; $('#rng-fps').value = cur.fps;
   sync(); play(); restart(); refresh();
   return { cur, refresh, sync };

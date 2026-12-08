@@ -1,0 +1,27 @@
+{
+  "id": "corredor-alojamentos-convivencia",
+  "name": "Corredor A-01 / C-02",
+  "image": "mapa-corredor-alojamentos-convivencia.svg",
+  "tileSize": 32,
+  "cols": 32,
+  "rows": 15,
+  "width": 1024,
+  "height": 480,
+  "pixelScale": 2,
+  "coordinateSystem": "pixels",
+  "movementMode": "side",
+  "collisions": [
+    { "x": 0, "y": 0, "w": 1024, "h": 280 },
+    { "x": 0, "y": 384, "w": 1024, "h": 96 }
+  ],
+  "spawn": {
+    "entry": { "x": 64, "y": 360 },
+    "left": { "x": 64, "y": 360 },
+    "right": { "x": 960, "y": 360 },
+    "connectors": {
+      "left": { "x": 16, "y": 300, "w": 112, "h": 84 },
+      "right": { "x": 896, "y": 300, "w": 112, "h": 84 }
+    }
+  },
+  "objects": []
+}

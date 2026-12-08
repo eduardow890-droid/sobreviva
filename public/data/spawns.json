@@ -44,6 +44,15 @@
     "suporte-vida": [
       { "id": "suporte-vida-comum-1", "type": "comum", "x": 816, "y": 560, "initialState": "patrulha", "patrol": [{ "x": 800, "y": 560 }, { "x": 832, "y": 560 }] },
       { "id": "suporte-vida-rastejante-1", "type": "rastejante", "x": 240, "y": 576, "initialState": "oculto", "patrol": [] }
+    ],
+    "corredor-rede-superior": [
+      { "id": "corredor-superior-rastejante-1", "type": "rastejante", "x": 560, "y": 360, "initialState": "oculto", "patrol": [] }
+    ],
+    "corredor-rede-central": [
+      { "id": "corredor-central-comum-1", "type": "comum", "x": 640, "y": 360, "initialState": "patrulha", "patrol": [{ "x": 560, "y": 360 }, { "x": 720, "y": 360 }] }
+    ],
+    "corredor-rede-inferior": [
+      { "id": "corredor-inferior-adormecido-1", "type": "adormecido", "x": 800, "y": 360, "initialState": "dormindo", "patrol": [] }
     ]
   }
 }
